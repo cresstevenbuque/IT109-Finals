@@ -6,7 +6,7 @@
         <v-form ref="formRef" v-model="valid" @submit.prevent="handleSave">
           <v-text-field v-model="form.plate_no" label="Plate Number *" :rules="[rules.required]" class="mb-2" />
           <v-text-field v-model="form.capacity" label="Capacity" hint="e.g. 6 cubic meters" class="mb-2" />
-          <v-select v-model="form.status" label="Status *" :items="['active', 'maintenance']" :rules="[rules.required]" />
+          <v-select v-model="form.status" label="Status *" :items="['Active', 'Maintenance']" :rules="[rules.required]" />
         </v-form>
       </v-card-text>
       <v-card-actions>

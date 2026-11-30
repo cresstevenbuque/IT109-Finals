@@ -155,7 +155,7 @@ serve(async (req: Request) => {
           action: 'send_sms',
           request_payload: requestPayload,
           status: 'error',
-          error: err.message,
+          error: (err as Error).message,
         })
         totalFailed++
       }
@@ -167,7 +167,7 @@ serve(async (req: Request) => {
     )
   } catch (err) {
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: (err as Error).message }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
