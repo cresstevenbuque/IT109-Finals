@@ -1,342 +1,292 @@
-# API Flow Documentation
+# BasuraTrack — API Flow Documentation
 
-> Step-by-step explanation of every third-party integration in BasuraTrack.
-> Use this document for your IT 109 presentation on System Integration and Architecture.
+> Accurate, presentation-ready guide to every API and integration in BasuraTrack.
+> Matches the actual source code in `src/` and `supabase/` for your **IT 109** presentation.
+
+---
+
+## Quick Reality Check (What Was Fixed)
+
+- **OpenWeather** is called directly from the frontend service (`src/services/weatherService.js`), **not** via an Edge Function.
+- **Nominatim Geocoding** is used in **both** the Resident form (`ResidentFormDialog.vue`) and the Barangay form (`PurokFormDialog.vue`).
+- **OSRM Road Routing** (`fetchRoadPath` in `src/services/routeService.js`) was added so route lines snap to real Butuan City roads instead of straight lines.
+- **Vue Components call Service files directly** (`Component → Service → Supabase/API`); Pinia is used specifically for Auth state (`src/stores/auth.js`).
+- **Integration Logs (`/integrations`)** displays stored audit records from the `integration_logs` table (seeded sample logs + server-side Edge Function logs).
+- **Semaphore SMS, Resend Email, and Cron Reminders** live in `supabase/functions/` as optional server-side extensions (not required for the 2-integration demo).
 
 ---
 
 ## Table of Contents
 
-1. [Supabase Auth Flow](#1-supabase-auth-flow)
-2. [Supabase Database (CRUD via supabase-js)](#2-supabase-database-crud)
-3. [Map Display — Leaflet + OpenStreetMap](#3-map-display)
-4. [Geocoding — Nominatim](#4-geocoding---nominatim)
-5. [SMS — Semaphore API](#5-sms---semaphore-api)
-6. [Email Fallback — Resend](#6-email-fallback---resend)
-7. [Scheduled Reminders — Cron + Edge Function](#7-scheduled-reminders)
-8. [Weather Check — OpenWeather API](#8-weather-check---openweather-api)
-9. [Photo Upload — Supabase Storage](#9-photo-upload---supabase-storage)
-10. [Integration Logs — Audit Trail](#10-integration-logs)
+1. [Overall System Architecture Flowchart](#1-overall-system-architecture-flowchart)
+2. [OpenWeather API (Primary Integration #1)](#2-openweather-api-primary-integration-1)
+3. [Nominatim Geocoding API (Primary Integration #2)](#3-nominatim-geocoding-api-primary-integration-2)
+4. [Map Display & Road Routing — Leaflet + OpenStreetMap + OSRM](#4-map-display--road-routing--leaflet--openstreetmap--osrm)
+5. [Supabase Auth & Role-Based Access](#5-supabase-auth--role-based-access)
+6. [Supabase Database CRUD, RPC & Dashboard Sync](#6-supabase-database-crud-rpc--dashboard-sync)
+7. [Photo Upload — Supabase Storage](#7-photo-upload--supabase-storage)
+8. [Integration Logs — Audit Viewer](#8-integration-logs--audit-viewer)
+9. [Optional Server-Side Edge Functions (SMS, Email, Cron)](#9-optional-server-side-edge-functions-sms-email-cron)
 
 ---
 
-## 1. Supabase Auth Flow
+## 1. Overall System Architecture Flowchart
+
+*(Paste this into `mermaid.ai` to show how the whole system works during your presentation.)*
 
 ```mermaid
-sequenceDiagram
-    participant U as User (Browser)
-    participant V as Vue App
-    participant S as Supabase Auth
+flowchart TB
+    subgraph Users["1. Users (Role-Based Access)"]
+        A["Admin (Barangay Official)"]
+        C["Collector (Truck Driver)"]
+        R["Resident"]
+    end
 
-    U->>V: Fill login form (email, password)
-    V->>S: supabase.auth.signInWithPassword({ email, password })
-    S-->>V: { user, session } with JWT token
-    V->>V: Store user in Pinia auth store
-    V->>S: supabase.from('profiles').select().eq('id', user.id)
-    S-->>V: Profile data (role, purok_id, etc.)
-    V->>V: Router guard checks profile.role
-    V->>U: Redirect to role-appropriate page
+    subgraph Frontend["2. Vue 3 + Vuetify Frontend (src/views/)"]
+        DASH["DashboardView.vue<br/>(Weather Banner, Stats, Chart, Today's Status)"]
+        MGT["Management Views<br/>(Barangays, Trucks, Routes, Schedules, Residents)"]
+        OPS["Operations Views<br/>(Today's Routes, Collection Logs, Missed Pickups, Announcements)"]
+        MAP["Interactive Leaflet.js Maps"]
+    end
+
+    subgraph Services["3. Service Layer (src/services/)"]
+        WS["weatherService.js<br/>checkWeather()"]
+        GS["geocodingService.js<br/>geocodeAddress() + Cache + 1.1s Rate Limit"]
+        RS["routeService.js<br/>fetchRoadPath() + Route CRUD"]
+        CL["collectionLogService.js<br/>upsertCollectionLog() + getLocalTodayDate()"]
+        SB["supabaseClient.js + Auth Store (Pinia)"]
+    end
+
+    subgraph Backend["4. Supabase Backend"]
+        AUTH["Supabase Auth (JWT)"]
+        DB["PostgreSQL (10 Tables + RLS + admin_create_resident RPC)"]
+        ST["Supabase Storage (report-photos)"]
+    end
+
+    subgraph External["5. External APIs"]
+        OW["OpenWeather API<br/>(24h Forecast / Rain Check)"]
+        NOM["Nominatim API<br/>(Address/Barangay to Lat/Lng)"]
+        OSM["OpenStreetMap Tiles + OSRM<br/>(Map Display & Road Routing)"]
+    end
+
+    A --> DASH
+    A --> MGT
+    A --> OPS
+    C --> OPS
+    R --> OPS
+
+    DASH --> WS
+    DASH --> CL
+    MGT --> GS
+    MGT --> RS
+    MGT --> MAP
+    OPS --> CL
+    OPS --> SB
+
+    WS -->|"GET 24h Forecast"| OW
+    OW -->|"JSON (temp, pop > 0.5)"| WS
+    WS -->|"Rain Warning / Info Banner"| DASH
+
+    GS -->|"GET /search (countrycodes=ph)"| NOM
+    NOM -->|"JSON (lat, lng, display_name)"| GS
+    GS -->|"Pin Coordinates"| MAP
+
+    RS -->|"GET /route/v1/driving"| OSM
+    MAP -->|"GET Map Tiles"| OSM
+
+    RS --> SB
+    CL --> SB
+    SB --> AUTH
+    SB --> DB
+    SB --> ST
 ```
 
-**Key points:**
-- JWT token is stored in localStorage by supabase-js automatically
-- The `handle_new_user()` trigger auto-creates a profile row on signup
-- `role` is passed via `raw_user_meta_data` during signup and stored in profiles
-- Router guards in `src/router/index.js` check `meta.roles` against the user's role
-
-**Files involved:**
-- `src/stores/auth.js` — login, register, logout, profile fetch
-- `src/router/index.js` — beforeEach guard
-- `supabase/schema.sql` — `handle_new_user()` trigger
+**How to explain this in 15 seconds:**
+> *"Users log in as Admin, Collector, or Resident. Every Vue page talks to a dedicated JavaScript file in `src/services/` — never directly to the database. Those services connect to Supabase (for Auth, PostgreSQL with Row Level Security, and photo storage) and to our external REST APIs: OpenWeather for rain warnings, Nominatim for geocoding addresses, and OpenStreetMap/OSRM for interactive road-following maps."*
 
 ---
 
-## 2. Supabase Database (CRUD)
+## 2. OpenWeather API (Primary Integration #1)
 
 ```mermaid
 sequenceDiagram
-    participant C as Vue Component
-    participant St as Pinia Store
-    participant Sv as Service Layer
-    participant SB as Supabase (PostgreSQL + RLS)
+    participant A as Admin (Browser)
+    participant D as DashboardView.vue
+    participant W as weatherService.js
+    participant OW as OpenWeather API
 
-    C->>St: User clicks "Create Purok"
-    St->>Sv: purokService.createPurok({ name, description })
-    Sv->>SB: supabase.from('puroks').insert(data).select().single()
-    SB->>SB: RLS checks current_user_role() = 'admin'
-    SB-->>Sv: { data: newPurok, error: null }
-    Sv-->>St: Return new purok
-    St-->>C: Update reactive state
-    C->>C: Show snackbar "Purok created"
+    A->>D: Open Admin Dashboard (/)
+    D->>W: checkWeather()
+    W->>W: Read VITE_OPENWEATHER_API_KEY & Butuan coords (8.9475, 125.5406)
+    W->>OW: GET /data/2.5/forecast?lat=8.9475&lon=125.5406&appid=KEY&units=metric&cnt=8
+    OW-->>W: JSON list of 8 forecast entries (next 24h, 3-hr intervals)
+    W->>W: Loop entries: check pop > 0.5 or weather.main includes "rain"
+    W-->>D: { rain_expected, rain_probability, current_temp, banner_message, draft_announcement }
+    alt rain_expected == true
+        D->>A: Show warning banner ("⚠️ Rain expected...")
+    else clear weather
+        D->>A: Show blue info banner ("🌤️ Current weather in Butuan City...")
+    end
 ```
 
-**Architecture pattern:**
-```
-Component (UI) → Store (state) → Service (API) → Supabase (DB + RLS)
-```
+**How it works (and how to explain it):**
+- Runs automatically whenever the Admin opens the Dashboard (`onMounted` in `src/views/Dashboard/DashboardView.vue`).
+- Requests 8 forecast intervals (`cnt=8` = 24 hours) for Butuan City (`8.9475, 125.5406`) in metric units (`°C`).
+- Checks `pop` (Probability of Precipitation, `0.0` to `1.0`) and weather conditions. If `pop > 0.5` or `"rain"` appears, it flags `rain_expected = true`.
+- Wrapped in `try/catch` — if the API key is missing or the weather server is unreachable, the rest of the dashboard still loads normally.
 
-- Components NEVER call Supabase directly
-- Services handle all `supabase.from()` calls with try/catch
-- RLS policies enforce permissions at the database level (defense in depth)
-- Every service uses `{ count: 'exact' }` for server-side pagination
-
-**Files:** `src/services/*.js` (one per table)
+**File:** `src/services/weatherService.js`
 
 ---
 
-## 3. Map Display
+## 3. Nominatim Geocoding API (Primary Integration #2)
 
 ```mermaid
 sequenceDiagram
-    participant V as Vue Component
-    participant L as Leaflet.js
-    participant T as OpenStreetMap Tile Server
-
-    V->>L: L.map('container').setView([8.9475, 125.5406], 15)
-    L->>T: GET https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
-    T-->>L: Map tile images
-    L-->>V: Render map in DOM
-    V->>L: L.marker([lat, lng]).addTo(map)
-    V->>L: L.polyline(stops, { color }).addTo(map)
-```
-
-**Used in:**
-- Route Map Editor (`views/Routes/RouteMapView.vue`) — click to add stops, drag to reorder
-- Resident Form (`views/Residents/ResidentFormDialog.vue`) — pin placement
-- Missed Pickup Form (`views/MissedPickups/MissedPickupFormDialog.vue`) — pin location
-- Resident Home (`views/Home/ResidentHomeView.vue`) — route display
-
-**No API key needed** — OpenStreetMap tiles are free and open.
-
----
-
-## 4. Geocoding — Nominatim
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant V as Vue (ResidentFormDialog)
+    participant U as Admin
+    participant V as ResidentFormDialog.vue / PurokFormDialog.vue
     participant G as geocodingService.js
-    participant N as Nominatim API
+    participant N as Nominatim API (OpenStreetMap)
 
-    U->>V: Enter address "J.C. Aquino Avenue, Butuan City"
-    U->>V: Click "Geocode Address"
-    V->>G: geocodeAddress("J.C. Aquino Avenue, Butuan City")
-    G->>G: Check in-memory cache (miss)
-    G->>G: Rate limit wait (1 request/second)
-    G->>N: GET https://nominatim.openstreetmap.org/search?q=...&format=json&countrycodes=ph
-    Note over G,N: Headers: User-Agent: BasuraTrack/1.0
-    N-->>G: [{ lat: "8.9512", lon: "125.5350", display_name: "..." }]
-    G->>G: Cache result
-    G-->>V: { lat: 8.9512, lng: 125.5350, display_name: "..." }
-    V->>V: Place marker on map, store lat/lng in form
-    V->>V: supabase.from('profiles').update({ lat, lng, address })
+    U->>V: Enter address or barangay name
+    U->>V: Click "Geocode Address" / "Locate Barangay on Map"
+    V->>G: geocodeAddress(query)
+    G->>G: Check in-memory Map cache
+    alt cache miss
+        G->>G: Wait up to 1.1s (respect 1 req/sec rate limit)
+        G->>N: GET https://nominatim.openstreetmap.org/search?q=...&format=json&limit=1&countrycodes=ph
+        Note over G,N: Header: User-Agent: BasuraTrack/1.0 (barangay-garbage-scheduler)
+        N-->>G: [{ lat, lon, display_name }]
+        G->>G: Save result in cache
+    end
+    G-->>V: { lat, lng, display_name }
+    V->>V: Move Leaflet marker + update lat/lng inputs
+    U->>V: Click Update / Create -> saved to Supabase
 ```
 
-**Nominatim usage policy compliance:**
-- Custom `User-Agent` header: `BasuraTrack/1.0`
-- Rate limited to max 1 request per second (enforced in `geocodingService.js`)
-- Results cached in-memory to avoid duplicate requests
-- Country filter: `countrycodes=ph` (Philippines only)
-- Fallback: if geocoding fails, user can manually click the map to place a pin
+**How it works (and how to explain it):**
+- Used in **two places**:
+  1. **Residents (`ResidentFormDialog.vue`):** Converts a resident's street address into GPS coordinates.
+  2. **Barangays (`PurokFormDialog.vue`):** Locates a Butuan City barangay on the map when adding or editing a barangay.
+- Complies with Nominatim's free usage policy: sends a custom `User-Agent` header, enforces a `1100ms` cooldown between calls, caches repeated queries in memory, and filters to the Philippines (`countrycodes=ph`).
+- **Fallback:** If an address isn't found, the admin can simply click anywhere on the map or drag the marker manually.
 
 **File:** `src/services/geocodingService.js`
 
 ---
 
-## 5. SMS — Semaphore API
+## 4. Map Display & Road Routing — Leaflet + OpenStreetMap + OSRM
 
 ```mermaid
 sequenceDiagram
-    participant A as Admin (Vue)
-    participant SB as Supabase
-    participant EF as Edge Fn: send-sms
-    participant SM as Semaphore API
-    participant DB as integration_logs
+    participant V as RouteMapView.vue / ResidentHomeView.vue
+    participant R as routeService.js (fetchRoadPath)
+    participant OSRM as OSRM Routing API
+    participant L as Leaflet.js + OSM Tiles
 
-    A->>SB: supabase.functions.invoke('send-sms', { body: { type, purok_id, title, body } })
-    SB->>EF: Forward request to Edge Function
-    EF->>SB: Query profiles WHERE role='resident' AND purok_id=X
-    SB-->>EF: List of residents with phone numbers
-    loop For each resident
-        EF->>SM: POST https://api.semaphore.co/api/v4/messages
-        Note over EF,SM: Body: { apikey, number, message, sendername }
-        SM-->>EF: { message_id, status: "sent" }
-        EF->>DB: INSERT integration_logs (service, action, request, response, status)
-    end
-    EF-->>A: { sent: 12, failed: 1, total: 13 }
+    V->>L: Render OpenStreetMap tiles (tile.openstreetmap.org)
+    V->>L: Place stop markers (numbered tooltips)
+    V->>R: fetchRoadPath(stops)
+    R->>OSRM: GET /route/v1/driving/lng1,lat1;lng2,lat2...?overview=full&geometries=geojson
+    OSRM-->>R: Road geometry coordinates (or fallback to straight lines)
+    R-->>V: Array of [lat, lng] road points
+    V->>L: Draw colored L.polyline() along real Butuan City roads
 ```
 
-**Edge Function location:** `supabase/functions/send-sms/index.ts`
-
-**Why an Edge Function?** The Semaphore API key is a secret and must never be exposed in frontend code. Edge Functions run server-side in Supabase's Deno runtime.
-
-**Message format (reminder):**
-```
-BasuraTrack: Tomorrow, Monday 6:00 AM, collection for Biodegradable in Purok 1 - Libertad.
-```
-
-**Getting a Semaphore API key:**
-1. Register at https://semaphore.co
-2. Get free test credits
-3. Copy your API key from the dashboard
-4. Set as `SEMAPHORE_API_KEY` in Supabase Edge Function secrets
+**Where Leaflet Maps are used in the app:**
+- **Barangays (`PurokFormDialog.vue`):** Click/drag map picker for barangay center coordinates.
+- **Routes & Stops (`RouteMapView.vue`):** Click map to add stops, drag markers/rows to reorder, draw road-following route lines via OSRM.
+- **Residents (`ResidentFormDialog.vue` & `ResidentListView.vue`):** Geocode/drag resident home pins, plus click any **`Pinned`** badge in the Residents table to preview their pin on a map.
+- **Missed Pickups (`MissedPickupFormDialog.vue`):** Pin exact missed pickup spot.
+- **Resident Home (`ResidentHomeView.vue`):** View personal home pin and road-following barangay collection route.
 
 ---
 
-## 6. Email Fallback — Resend
+## 5. Supabase Auth & Role-Based Access
 
 ```mermaid
 sequenceDiagram
-    participant EF as Edge Fn: send-sms
-    participant R as Resend API
+    participant U as User (Browser)
+    participant A as auth.js (Pinia Store)
+    participant R as Vue Router Guard
+    participant SB as Supabase Auth + PostgreSQL
 
-    Note over EF: If SEMAPHORE_API_KEY is not set...
-    EF->>EF: Check for RESEND_API_KEY
-    EF->>R: POST https://api.resend.com/emails
-    Note over EF,R: Headers: Authorization: Bearer <key>
-    Note over EF,R: Body: { from, to, subject, text }
-    R-->>EF: { id: "email_123" }
-    EF->>EF: Log to integration_logs with service='resend'
+    U->>A: Login with email & password
+    A->>SB: supabase.auth.signInWithPassword({ email, password })
+    SB-->>A: User + JWT Session (stored in localStorage)
+    A->>SB: Fetch row from profiles (role, purok_id, lat, lng)
+    SB-->>A: Profile data
+    R->>A: beforeEach() checks meta.roles vs profile.role
+    R->>U: Redirect to / (Admin), /collector (Collector), or /home (Resident)
 ```
 
-**Fallback logic in `send-sms/index.ts`:**
-1. If `SEMAPHORE_API_KEY` exists → use Semaphore SMS
-2. Else if `RESEND_API_KEY` exists → use Resend email
-3. Else → log as `pending` with error "No API key configured"
+**Key points:**
+- `handle_new_user()` PostgreSQL trigger automatically creates a `profiles` row whenever a user is created in `auth.users`.
+- Vue Router (`src/router/index.js`) guards pages on the frontend, and **Row Level Security (RLS)** in `supabase/schema.sql` enforces permissions on the database.
 
 ---
 
-## 7. Scheduled Reminders
+## 6. Supabase Database CRUD, RPC & Dashboard Sync
 
+### 6.1 Standard CRUD + Admin Resident Creation
+```
+Vue View (e.g. PurokListView, RouteListView, ScheduleListView)
+  → Service File (src/services/*Service.js)
+    → Supabase PostgREST / RPC (PostgreSQL + RLS)
+```
+- When an Admin adds a new resident in `ResidentFormDialog.vue`, `residentService.js` calls the `admin_create_resident` PostgreSQL RPC function (`SECURITY DEFINER`), which verifies `current_user_role() = 'admin'`, creates the `auth.users` account, and populates `profiles` without logging out the admin.
+
+### 6.2 How "Finished Collecting" Syncs Across Collector, Routes, and Dashboard
 ```mermaid
 sequenceDiagram
-    participant CR as Supabase Cron (pg_cron)
-    participant EF as Edge Fn: send-reminders
-    participant DB as PostgreSQL
-    participant SM as Semaphore API
+    participant C as Collector (/collector) OR Admin (/routes)
+    participant CL as collectionLogService.js
+    participant DB as Supabase (collection_logs)
+    participant D as Admin Dashboard (/)
 
-    CR->>EF: HTTP POST (daily at 18:00 PHT)
-    EF->>DB: SELECT schedules WHERE day_of_week = tomorrow AND active = true
-    DB-->>EF: List of tomorrow's schedules with route/purok info
-    loop For each schedule
-        EF->>DB: SELECT profiles WHERE purok_id = X AND role = 'resident'
-        DB-->>EF: Residents with phone numbers
-        EF->>SM: Send SMS reminder to each resident
-        EF->>DB: INSERT integration_logs
-    end
-    EF-->>CR: { schedules_found: 4, sms_sent: 45 }
+    C->>CL: Mark route Completed / Delayed / Skipped
+    CL->>CL: getLocalTodayDate() (YYYY-MM-DD in local PHT)
+    CL->>DB: upsertCollectionLog() on (schedule_id, collection_date)
+    DB-->>CL: Saved log row
+    D->>CL: fetchDashboardStats() & fetchTodayCollectionLogs()
+    D->>D: Update "Completed Today" card, "Today's Schedule" Done/Pending badges, & Completion Chart
 ```
-
-**Cron setup** (SQL in Supabase dashboard):
-```sql
-SELECT cron.schedule('send-daily-reminders', '0 10 * * *', ...);
-```
-`0 10 * * *` = 10:00 UTC = 18:00 PHT (day before collection)
-
-**File:** `supabase/functions/send-reminders/index.ts`
+- **Why local date matters:** `getLocalTodayDate()` uses the browser's local date (`YYYY-MM-DD`) instead of UTC `.toISOString()`, preventing date mismatches between midnight and 8:00 AM Philippine Time.
+- **Unique key:** `collection_logs` has `UNIQUE (schedule_id, collection_date)`, so `upsertCollectionLog` safely updates today's status without creating duplicate logs.
 
 ---
 
-## 8. Weather Check — OpenWeather API
-
-```mermaid
-sequenceDiagram
-    participant A as Admin Dashboard
-    participant SB as Supabase
-    participant EF as Edge Fn: check-weather
-    participant OW as OpenWeather API
-    participant DB as integration_logs
-
-    A->>SB: supabase.functions.invoke('check-weather')
-    SB->>EF: Forward request
-    EF->>OW: GET https://api.openweathermap.org/data/2.5/forecast?lat=8.9475&lon=125.5406&appid=KEY&cnt=8
-    OW-->>EF: Forecast data (next 24h, 3-hour intervals)
-    EF->>EF: Analyze for rain (check pop > 0.5 or weather.main = 'Rain')
-    EF->>DB: INSERT integration_logs (service='openweather')
-    EF-->>A: { rain_expected: true, rain_probability: 70, banner_message: "⚠️ Rain expected...", draft_announcement: "Due to expected rainfall..." }
-    A->>A: Show rain banner + "Create Announcement" button
-```
-
-**Response includes a `draft_announcement` string** that the admin can one-click post as an announcement.
-
-**File:** `supabase/functions/check-weather/index.ts`
-
----
-
-## 9. Photo Upload — Supabase Storage
+## 7. Photo Upload — Supabase Storage
 
 ```mermaid
 sequenceDiagram
     participant R as Resident
-    participant V as Vue (MissedPickupForm)
+    participant M as MissedPickupFormDialog.vue
     participant S as storageService.js
-    participant SB as Supabase Storage
+    participant ST as Supabase Storage (report-photos)
 
-    R->>V: Select photo file
-    V->>S: uploadPhoto(file)
-    S->>SB: supabase.storage.from('report-photos').upload(path, file)
-    SB-->>S: { path: 'reports/1234_abc.jpg' }
-    S->>SB: supabase.storage.from('report-photos').getPublicUrl(path)
-    SB-->>S: { publicUrl: 'https://...supabase.co/.../reports/1234_abc.jpg' }
-    S-->>V: publicUrl
-    V->>V: Store photo_url in missed_pickup_reports
+    R->>M: Select photo evidence file
+    M->>S: uploadPhoto(file)
+    S->>ST: upload(path, file)
+    ST-->>S: Stored file path
+    S->>ST: getPublicUrl(path)
+    ST-->>S: Public image URL
+    S-->>M: Return publicUrl -> saved in missed_pickup_reports.photo_url
 ```
-
-**Storage bucket:** `report-photos` (created in schema.sql)
-**RLS:** Authenticated users can upload; everyone can view.
-
-**File:** `src/services/storageService.js`
 
 ---
 
-## 10. Integration Logs
+## 8. Integration Logs — Audit Viewer
 
-Every API call is logged to `integration_logs`:
-
-| Column | Description |
-|--------|-------------|
-| `service` | `semaphore`, `nominatim`, `openweather`, `resend` |
-| `action` | `send_sms`, `send_reminder`, `geocode`, `forecast`, `send_email` |
-| `reference_id` | UUID of related record (schedule, announcement, etc.) |
-| `request_payload` | JSONB of what was sent |
-| `response_payload` | JSONB of what was received |
-| `status` | `success`, `error`, or `pending` |
-| `error` | Error message if failed |
-
-**Admin can view all logs** at `/integrations` with:
-- Filter by service (Semaphore, Nominatim, OpenWeather, Resend)
-- Filter by status (success, error, pending)
-- Click "View" to see full JSON request/response payloads
-- Color-coded status chips for quick visual scanning
-
-This page is designed for your **presentation demo** — you can show the exact request/response of every API call made by the system.
+- **File:** `src/services/integrationLogService.js` → `src/views/Integrations/IntegrationLogView.vue` (`/integrations`)
+- Reads records from the `integration_logs` table (filterable by `service` and `status`, with a JSON payload viewer modal).
+- **Important note for Q&A:** In the current implementation, `integration_logs` stores sample audit records and server-side Edge Function logs, while the frontend integrations (`OpenWeather`, `Nominatim`, `OSRM`) execute directly in `src/services/` for speed and simplicity.
 
 ---
 
-## Data Flow Summary
+## 9. Optional Server-Side Edge Functions (SMS, Email, Cron)
 
-```mermaid
-graph LR
-    A[User Action] --> B[Vue Component]
-    B --> C[Pinia Store]
-    C --> D[Service Layer]
-    D --> E{Supabase}
-
-    E --> F[PostgreSQL + RLS]
-    E --> G[Auth + JWT]
-    E --> H[Storage]
-    E --> I[Edge Functions]
-
-    I --> J[Semaphore SMS]
-    I --> K[OpenWeather]
-    I --> L[Resend Email]
-
-    D --> M[Nominatim Geocoding]
-    B --> N[Leaflet + OSM Maps]
-
-    I --> O[integration_logs]
-    D --> O
-```
-
-Every arrow represents a traceable API call that can be demoed on the Integrations page.
+These Deno Edge Functions exist in `supabase/functions/` as optional extensions and are **not** required for the 2-integration live demo:
+- `supabase/functions/send-sms/index.ts` — Sends SMS blasts via **Semaphore API** (or falls back to **Resend** email) and logs to `integration_logs` (requires a paid `SEMAPHORE_API_KEY`).
+- `supabase/functions/send-reminders/index.ts` — Scheduled daily reminder runner (via `pg_cron`).
+- `supabase/functions/check-weather/index.ts` — Optional server-side version of the weather check.

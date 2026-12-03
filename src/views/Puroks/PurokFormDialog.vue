@@ -342,8 +342,14 @@ async function handleSave() {
       await updatePurok(props.purok.id, payload)
       showSnackbar('Barangay updated successfully')
     } else {
-      await createPurok(payload)
-      showSnackbar('Barangay created successfully')
+      const created = await createPurok(payload)
+      const plate = created?.autoSetup?.truck?.plate_no
+      const routeName = created?.autoSetup?.route?.name
+      showSnackbar(
+        plate && routeName
+          ? `Barangay created with truck ${plate}, ${routeName}, and weekly schedules!`
+          : 'Barangay created successfully'
+      )
     }
     emit('saved')
   } catch (err) {

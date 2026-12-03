@@ -62,6 +62,7 @@
 ### 4.1 Barangays (`src/views/Puroks/`)
 - **What it manages:** The 8 real Butuan City barangays (`Barangay Libertad`, `Barangay Ampayon`, `Barangay Doongan`, `Barangay Tandang Sora`, `Barangay Villa Kananga`, `Barangay San Vicente`, `Barangay Baan KM 3`, and `Barangay Ambago`).
 - **Interactive Map Picker (`PurokFormDialog.vue`):** When adding or editing a barangay, an interactive **Leaflet + OpenStreetMap** map appears right inside the dialog. You can click anywhere on the map, drag the marker, type coordinates, or click **"Locate Barangay on Map"** (powered by **Nominatim**) to automatically find and pin it.
+- **Auto-Setup on New Barangay (`purokService.js`):** Creating a new barangay automatically provisions its own active garbage truck (`AGN-24xx`), a dedicated `<Barangay> Collection Route`, an initial map stop, and uniform weekly schedules so it works identically to the built-in barangays.
 - **Quick Resident Editing:** When editing an existing barangay, the dialog also lists all residents assigned to that barangay with an **Edit** button next to each one.
 
 ### 4.2 Trucks & Crew (`src/views/Trucks/`)

@@ -17,7 +17,7 @@ import { supabase } from '@/services/supabaseClient.js'
 export async function fetchSchedules({ wasteType = '', dayOfWeek = null, routeId = '', page = 1, perPage = 50 } = {}) {
   let query = supabase
     .from('schedules')
-    .select('*, route:routes(name, color, purok:puroks(name))', { count: 'exact' })
+    .select('*, route:routes(name, color, purok_id, purok:puroks(name))', { count: 'exact' })
     .order('day_of_week')
     .order('start_time')
 
@@ -38,7 +38,7 @@ export async function fetchTodaySchedules() {
   const today = new Date().getDay()
   const { data, error } = await supabase
     .from('schedules')
-    .select('*, route:routes(name, color, purok:puroks(name), collector:profiles!collector_id(full_name), truck:trucks(plate_no))')
+    .select('*, route:routes(name, color, purok_id, purok:puroks(name), collector:profiles!collector_id(full_name), truck:trucks(plate_no))')
     .eq('day_of_week', today)
     .eq('active', true)
     .order('start_time')

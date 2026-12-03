@@ -110,8 +110,12 @@ export const useAuthStore = defineStore('auth', () => {
    * @param {string} params.fullName
    * @param {string} [params.role='resident']
    * @param {string} [params.phone]
+   * @param {string} [params.address]
+   * @param {string} [params.purokId]
+   * @param {number} [params.lat]
+   * @param {number} [params.lng]
    */
-  async function register({ email, password, fullName, role = 'resident', phone }) {
+  async function register({ email, password, fullName, role = 'resident', phone, address, purokId, lat, lng }) {
     error.value = null
     loading.value = true
     try {
@@ -122,21 +126,34 @@ export const useAuthStore = defineStore('auth', () => {
           data: {
             full_name: fullName,
             role,
+            phone: phone || null,
+            address: address || null,
+            purok_id: purokId || null,
+            lat: lat ?? null,
+            lng: lng ?? null,
           },
         },
       })
       if (err) throw err
 
-      // Update phone in profile if provided
-      if (phone && data.user) {
+      // Also persist profile updates if a session is active immediately
+      if (data.session && data.user) {
         await supabase
           .from('profiles')
-          .update({ phone })
+          .update({
+            full_name: fullName,
+            phone: phone || null,
+            address: address || null,
+            purok_id: purokId || null,
+            lat: lat ?? null,
+            lng: lng ?? null,
+          })
           .eq('id', data.user.id)
       }
 
-      user.value = data.user
-      if (data.user) await fetchProfile(data.user.id)
+      user.value = data.session ? data.user : null
+      if (data.session && data.user) await fetchProfile(data.user.id)
+      return data
     } catch (err) {
       error.value = err.message
       throw err

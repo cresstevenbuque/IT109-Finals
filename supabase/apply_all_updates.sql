@@ -15,6 +15,55 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
+-- 0. Upgrade handle_new_user() so self-registered residents save full name, phone, address, barangay & map pin permanently
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, role, phone, address, purok_id, lat, lng)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+    COALESCE(NEW.raw_user_meta_data->>'role', 'resident'),
+    NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'phone', '')), ''),
+    NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'address', '')), ''),
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'purok_id', '')), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (NEW.raw_user_meta_data->>'purok_id')::uuid
+      ELSE NULL
+    END,
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'lat', '')), '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+      THEN (NEW.raw_user_meta_data->>'lat')::double precision
+      ELSE NULL
+    END,
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'lng', '')), '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+      THEN (NEW.raw_user_meta_data->>'lng')::double precision
+      ELSE NULL
+    END
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Assign unassigned residents to Barangay Libertad and move old downtown placeholder pins into real Libertad
+UPDATE public.profiles
+SET purok_id = COALESCE(purok_id, (SELECT id FROM public.puroks WHERE name = 'Barangay Libertad' LIMIT 1)),
+    address = COALESCE(NULLIF(address, ''), 'Near Balangay Shrine, Brgy. Libertad, Butuan City'),
+    lat = CASE
+      WHEN lat IS NULL OR lng > 125.525 THEN 8.9448
+      ELSE lat
+    END,
+    lng = CASE
+      WHEN lng IS NULL OR lng > 125.525 THEN 125.5024
+      ELSE lng
+    END
+WHERE role = 'resident'
+  AND (
+    purok_id IS NULL
+    OR (purok_id = (SELECT id FROM public.puroks WHERE name = 'Barangay Libertad' LIMIT 1) AND (lat IS NULL OR lng IS NULL OR lng > 125.525))
+  );
+
 -- 1. Ensure admin_create_resident RPC exists
 CREATE OR REPLACE FUNCTION public.admin_create_resident(
   p_full_name TEXT,

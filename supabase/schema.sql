@@ -191,11 +191,28 @@ CREATE INDEX idx_integration_logs_date    ON integration_logs (created_at DESC);
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, full_name, role)
+  INSERT INTO public.profiles (id, full_name, role, phone, address, purok_id, lat, lng)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
-    COALESCE(NEW.raw_user_meta_data->>'role', 'resident')
+    COALESCE(NEW.raw_user_meta_data->>'role', 'resident'),
+    NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'phone', '')), ''),
+    NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'address', '')), ''),
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'purok_id', '')), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (NEW.raw_user_meta_data->>'purok_id')::uuid
+      ELSE NULL
+    END,
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'lat', '')), '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+      THEN (NEW.raw_user_meta_data->>'lat')::double precision
+      ELSE NULL
+    END,
+    CASE
+      WHEN NULLIF(TRIM(COALESCE(NEW.raw_user_meta_data->>'lng', '')), '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+      THEN (NEW.raw_user_meta_data->>'lng')::double precision
+      ELSE NULL
+    END
   );
   RETURN NEW;
 END;
