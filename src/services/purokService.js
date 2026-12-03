@@ -68,15 +68,16 @@ async function provisionBarangayResources(newPurok) {
     .single()
   if (routeErr) throw routeErr
 
-  // 3. Create initial route stop at the barangay's pinned center (if coordinates were provided)
+  // 3. Create a 4-stop neighborhood loop around the barangay's pinned center so OSRM draws a road route immediately
   if (Number.isFinite(newPurok.center_lat) && Number.isFinite(newPurok.center_lng)) {
-    await supabase.from('route_stops').insert({
-      route_id: route.id,
-      stop_order: 1,
-      label: `${shortName} Barangay Hall`,
-      lat: newPurok.center_lat,
-      lng: newPurok.center_lng,
-    })
+    const lat = Number(newPurok.center_lat)
+    const lng = Number(newPurok.center_lng)
+    await supabase.from('route_stops').insert([
+      { route_id: route.id, stop_order: 1, label: `${shortName} North Junction`, lat: Number((lat + 0.0018).toFixed(6)), lng: Number((lng - 0.0014).toFixed(6)) },
+      { route_id: route.id, stop_order: 2, label: `${shortName} Barangay Hall`, lat, lng },
+      { route_id: route.id, stop_order: 3, label: `${shortName} East Road`, lat: Number((lat + 0.0012).toFixed(6)), lng: Number((lng + 0.0018).toFixed(6)) },
+      { route_id: route.id, stop_order: 4, label: `${shortName} South Residential`, lat: Number((lat - 0.0016).toFixed(6)), lng: Number((lng + 0.0010).toFixed(6)) },
+    ])
   }
 
   // 4. Add uniform weekly schedules (balanced between Mon-Thu and Fri-Sun groups)

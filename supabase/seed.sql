@@ -25,7 +25,7 @@ INSERT INTO puroks (id, name, description, center_lat, center_lng) VALUES
   ('a1000000-0000-0000-0000-000000000003', 'Barangay Doongan',
    'Urban administrative center along J. Rosales Avenue and City Hall', 8.9593, 125.5237),
   ('a1000000-0000-0000-0000-000000000004', 'Barangay Tandang Sora',
-   'Poblacion Brgy. 12 near Guingona Park and downtown Butuan', 8.9480, 125.5430),
+   'Poblacion Brgy. 12 along T. Calo St, Villanueva St, and Lopez Jaena St', 8.9481, 125.5341),
   ('a1000000-0000-0000-0000-000000000005', 'Barangay Villa Kananga',
    'Southern residential and commercial barangay along Montilla Boulevard', 8.9296, 125.5379),
   ('a1000000-0000-0000-0000-000000000006', 'Barangay San Vicente',
@@ -75,56 +75,72 @@ INSERT INTO routes (id, name, purok_id, truck_id, collector_id, color) VALUES
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- ROUTE STOPS (realistic stops per barangay in Butuan City)
+-- ROUTE STOPS (wide coverage inside each real Butuan City barangay)
 -- ============================================================
 INSERT INTO route_stops (route_id, stop_order, label, lat, lng) VALUES
-  -- Libertad Collection Route
-  ('c1000000-0000-0000-0000-000000000001', 1, 'Libertad Barangay Hall', 8.9442, 125.5019),
-  ('c1000000-0000-0000-0000-000000000001', 2, 'Balangay Shrine Area', 8.9455, 125.5005),
-  ('c1000000-0000-0000-0000-000000000001', 3, 'Libertad Public Market', 8.9435, 125.5060),
-  ('c1000000-0000-0000-0000-000000000001', 4, 'Robinsons Place Butuan Frontage', 8.9430, 125.5180),
+  -- Libertad Collection Route (6 stops across Brgy. Libertad)
+  ('c1000000-0000-0000-0000-000000000001', 1, 'Balangay Shrine / West Libertad', 8.9468, 125.4985),
+  ('c1000000-0000-0000-0000-000000000001', 2, 'Libertad Barangay Hall', 8.9442, 125.5019),
+  ('c1000000-0000-0000-0000-000000000001', 3, 'Libertad Public Market', 8.9435, 125.5065),
+  ('c1000000-0000-0000-0000-000000000001', 4, 'Libertad - Capitol Drive', 8.9412, 125.5095),
+  ('c1000000-0000-0000-0000-000000000001', 5, 'J.C. Aquino Ave (Libertad East)', 8.9428, 125.5145),
+  ('c1000000-0000-0000-0000-000000000001', 6, 'Robinsons Place Butuan Frontage', 8.9432, 125.5185),
 
-  -- Ampayon Collection Route
-  ('c1000000-0000-0000-0000-000000000002', 1, 'Ampayon Barangay Hall', 8.9613, 125.6025),
-  ('c1000000-0000-0000-0000-000000000002', 2, 'Caraga State University Gate', 8.9557, 125.5978),
-  ('c1000000-0000-0000-0000-000000000002', 3, 'Ampayon Public Market', 8.9602, 125.5995),
-  ('c1000000-0000-0000-0000-000000000002', 4, 'Ampayon Highway Junction', 8.9620, 125.6050),
+  -- Ampayon Collection Route (6 stops across Brgy. Ampayon)
+  ('c1000000-0000-0000-0000-000000000002', 1, 'Caraga State University (CSU) Gate', 8.9557, 125.5978),
+  ('c1000000-0000-0000-0000-000000000002', 2, 'CSU Village / Ampayon West', 8.9582, 125.5955),
+  ('c1000000-0000-0000-0000-000000000002', 3, 'Ampayon Public Market', 8.9604, 125.5998),
+  ('c1000000-0000-0000-0000-000000000002', 4, 'Ampayon Barangay Hall', 8.9613, 125.6025),
+  ('c1000000-0000-0000-0000-000000000002', 5, 'Ampayon East Highway', 8.9625, 125.6065),
+  ('c1000000-0000-0000-0000-000000000002', 6, 'Ampayon North Residential', 8.9645, 125.6015),
 
-  -- Doongan Collection Route (ordered north-to-south along road)
-  ('c1000000-0000-0000-0000-000000000003', 1, 'Doongan Residential Zone', 8.9605, 125.5210),
-  ('c1000000-0000-0000-0000-000000000003', 2, 'Doongan Barangay Hall', 8.9593, 125.5237),
-  ('c1000000-0000-0000-0000-000000000003', 3, 'Doongan Parish Church', 8.9555, 125.5275),
-  ('c1000000-0000-0000-0000-000000000003', 4, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
+  -- Doongan Collection Route (6 stops across Brgy. Doongan)
+  ('c1000000-0000-0000-0000-000000000003', 1, 'Doongan West (Salvador Calo St)', 8.9612, 125.5178),
+  ('c1000000-0000-0000-0000-000000000003', 2, 'Doongan Residential Zone', 8.9605, 125.5210),
+  ('c1000000-0000-0000-0000-000000000003', 3, 'Doongan Barangay Hall', 8.9593, 125.5237),
+  ('c1000000-0000-0000-0000-000000000003', 4, 'Doongan Road South', 8.9562, 125.5238),
+  ('c1000000-0000-0000-0000-000000000003', 5, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
+  ('c1000000-0000-0000-0000-000000000003', 6, 'Doongan Parish Church (J. Rosales Ave)', 8.9555, 125.5275),
 
-  -- Tandang Sora Collection Route
-  ('c1000000-0000-0000-0000-000000000004', 1, 'Tandang Sora Barangay Hall', 8.9480, 125.5430),
-  ('c1000000-0000-0000-0000-000000000004', 2, 'Guingona Park Corner', 8.9486, 125.5425),
-  ('c1000000-0000-0000-0000-000000000004', 3, 'J.C. Aquino - Montilla Intersection', 8.9472, 125.5415),
-  ('c1000000-0000-0000-0000-000000000004', 4, 'Tandang Sora Inner Streets', 8.9490, 125.5442),
+  -- Tandang Sora Collection Route (6 stops inside actual Brgy. Tandang Sora)
+  ('c1000000-0000-0000-0000-000000000004', 1, 'T. Calo St West (Brgy. Tandang Sora)', 8.9516, 125.5305),
+  ('c1000000-0000-0000-0000-000000000004', 2, 'T. Calo St - Montilla Blvd Corner', 8.9515, 125.5365),
+  ('c1000000-0000-0000-0000-000000000004', 3, 'West Villanueva St East', 8.9498, 125.5365),
+  ('c1000000-0000-0000-0000-000000000004', 4, 'J.C. Aquino Ave - Montilla Blvd', 8.9464, 125.5365),
+  ('c1000000-0000-0000-0000-000000000004', 5, 'Jose B. Azote St / J.C. Aquino West', 8.9464, 125.5302),
+  ('c1000000-0000-0000-0000-000000000004', 6, 'West Lopez Jaena St (Tandang Sora Center)', 8.9485, 125.5322),
 
-  -- Villa Kananga Collection Route
-  ('c1000000-0000-0000-0000-000000000005', 1, 'Villa Kananga Barangay Hall', 8.9296, 125.5379),
-  ('c1000000-0000-0000-0000-000000000005', 2, 'Montilla Blvd South Entry', 8.9320, 125.5390),
-  ('c1000000-0000-0000-0000-000000000005', 3, 'Villa Kananga School Zone', 8.9285, 125.5365),
-  ('c1000000-0000-0000-0000-000000000005', 4, 'Villa Kananga Subdivision', 8.9270, 125.5385),
+  -- Villa Kananga Collection Route (6 stops across Brgy. Villa Kananga)
+  ('c1000000-0000-0000-0000-000000000005', 1, 'Villa Kananga North (Montalban St)', 8.9355, 125.5320),
+  ('c1000000-0000-0000-0000-000000000005', 2, 'Villa Kananga West Residential', 8.9330, 125.5305),
+  ('c1000000-0000-0000-0000-000000000005', 3, 'Villa Kananga Barangay Hall', 8.9298, 125.5365),
+  ('c1000000-0000-0000-0000-000000000005', 4, 'Villa Kananga Interior Road', 8.9275, 125.5345),
+  ('c1000000-0000-0000-0000-000000000005', 5, 'Villa Kananga South Highway', 8.9248, 125.5382),
+  ('c1000000-0000-0000-0000-000000000005', 6, 'Montilla Blvd South (Villa Kananga East)', 8.9315, 125.5398),
 
-  -- San Vicente Collection Route
-  ('c1000000-0000-0000-0000-000000000006', 1, 'San Vicente Barangay Hall', 8.9055, 125.5549),
-  ('c1000000-0000-0000-0000-000000000006', 2, 'San Vicente Covered Court', 8.9065, 125.5535),
-  ('c1000000-0000-0000-0000-000000000006', 3, 'San Vicente Main Road', 8.9045, 125.5560),
-  ('c1000000-0000-0000-0000-000000000006', 4, 'San Vicente Chapel', 8.9038, 125.5540),
+  -- San Vicente Collection Route (6 stops across Brgy. San Vicente)
+  ('c1000000-0000-0000-0000-000000000006', 1, 'San Vicente North Entrance', 8.9118, 125.5528),
+  ('c1000000-0000-0000-0000-000000000006', 2, 'San Vicente West Residential', 8.9088, 125.5502),
+  ('c1000000-0000-0000-0000-000000000006', 3, 'San Vicente Barangay Hall', 8.9058, 125.5545),
+  ('c1000000-0000-0000-0000-000000000006', 4, 'San Vicente Covered Court', 8.9045, 125.5525),
+  ('c1000000-0000-0000-0000-000000000006', 5, 'San Vicente South Road', 8.9018, 125.5558),
+  ('c1000000-0000-0000-0000-000000000006', 6, 'San Vicente East Chapel', 8.9065, 125.5582),
 
-  -- Baan KM 3 Collection Route
-  ('c1000000-0000-0000-0000-000000000007', 1, 'Baan KM 3 Barangay Hall', 8.9492, 125.5783),
-  ('c1000000-0000-0000-0000-000000000007', 2, 'Baan Viaduct Approach', 8.9485, 125.5735),
-  ('c1000000-0000-0000-0000-000000000007', 3, 'Baan Commercial Strip', 8.9498, 125.5800),
-  ('c1000000-0000-0000-0000-000000000007', 4, 'Baan Residential Block', 8.9510, 125.5775),
+  -- Baan KM 3 Collection Route (6 stops across Brgy. Baan KM 3)
+  ('c1000000-0000-0000-0000-000000000007', 1, 'Baan KM 3 West Junction', 8.9472, 125.5689),
+  ('c1000000-0000-0000-0000-000000000007', 2, 'Baan Viaduct East Approach', 8.9485, 125.5735),
+  ('c1000000-0000-0000-0000-000000000007', 3, 'Baan KM 3 Barangay Hall', 8.9492, 125.5783),
+  ('c1000000-0000-0000-0000-000000000007', 4, 'Baan Commercial Strip', 8.9498, 125.5825),
+  ('c1000000-0000-0000-0000-000000000007', 5, 'Baan North Residential', 8.9522, 125.5795),
+  ('c1000000-0000-0000-0000-000000000007', 6, 'Baan Interior Block', 8.9515, 125.5750),
 
-  -- Ambago Collection Route
-  ('c1000000-0000-0000-0000-000000000008', 1, 'Ambago Barangay Hall', 8.9607, 125.5069),
-  ('c1000000-0000-0000-0000-000000000008', 2, 'Ambago Elementary School', 8.9615, 125.5082),
-  ('c1000000-0000-0000-0000-000000000008', 3, 'Ambago Coastal Road', 8.9630, 125.5055),
-  ('c1000000-0000-0000-0000-000000000008', 4, 'Ambago Residential Area', 8.9592, 125.5090)
+  -- Ambago Collection Route (6 stops across Brgy. Ambago)
+  ('c1000000-0000-0000-0000-000000000008', 1, 'Ambago South Junction', 8.9572, 125.5095),
+  ('c1000000-0000-0000-0000-000000000008', 2, 'Ambago Residential East', 8.9595, 125.5112),
+  ('c1000000-0000-0000-0000-000000000008', 3, 'Ambago Barangay Hall', 8.9607, 125.5069),
+  ('c1000000-0000-0000-0000-000000000008', 4, 'Ambago Elementary School', 8.9618, 125.5082),
+  ('c1000000-0000-0000-0000-000000000008', 5, 'Ambago Coastal Road North', 8.9642, 125.5050),
+  ('c1000000-0000-0000-0000-000000000008', 6, 'Ambago West Purok Area', 8.9610, 125.5025)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================

@@ -130,20 +130,108 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth, extensions;
 
 GRANT EXECUTE ON FUNCTION public.admin_create_resident(TEXT, TEXT, TEXT, TEXT, UUID, DOUBLE PRECISION, DOUBLE PRECISION) TO authenticated;
 
--- 2. Re-order Doongan stops cleanly from north to south along the road
+-- Fix Barangay Tandang Sora center & residents so pins are inside real Brgy. Tandang Sora (not Urduja/Guingona Park)
+UPDATE public.puroks
+SET description = 'Poblacion Brgy. 12 along T. Calo St, Villanueva St, and Lopez Jaena St',
+    center_lat = 8.9481,
+    center_lng = 125.5341
+WHERE name = 'Barangay Tandang Sora';
+
+UPDATE public.profiles
+SET address = CASE
+      WHEN full_name ILIKE '%Elena%' THEN 'West Lopez Jaena St, Brgy. Tandang Sora, Butuan City'
+      ELSE 'West Villanueva St, Brgy. Tandang Sora, Butuan City'
+    END,
+    lat = CASE WHEN full_name ILIKE '%Elena%' THEN 8.9486 ELSE 8.9502 END,
+    lng = CASE WHEN full_name ILIKE '%Elena%' THEN 125.5320 ELSE 125.5348 END
+WHERE role = 'resident'
+  AND purok_id = (SELECT id FROM public.puroks WHERE name = 'Barangay Tandang Sora' LIMIT 1)
+  AND (lat IS NULL OR lng IS NULL OR lng > 125.538);
+
+-- 2. Replace route_stops across ALL 8 barangay routes with wider 6-stop loops inside each real Butuan City barangay
 DELETE FROM route_stops
-WHERE route_id IN (SELECT id FROM routes WHERE name = 'Doongan Collection Route');
+WHERE route_id IN (
+  SELECT id FROM routes WHERE name IN (
+    'Libertad Collection Route',
+    'Ampayon Collection Route',
+    'Doongan Collection Route',
+    'Tandang Sora Collection Route',
+    'Villa Kananga Collection Route',
+    'San Vicente Collection Route',
+    'Baan KM 3 Collection Route',
+    'Ambago Collection Route'
+  )
+);
 
 INSERT INTO route_stops (route_id, stop_order, label, lat, lng)
-SELECT id, s.stop_order, s.label, s.lat, s.lng
-FROM routes
-CROSS JOIN (VALUES
-  (1, 'Doongan Residential Zone', 8.9605, 125.5210),
-  (2, 'Doongan Barangay Hall', 8.9593, 125.5237),
-  (3, 'Doongan Parish Church', 8.9555, 125.5275),
-  (4, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278)
-) AS s(stop_order, label, lat, lng)
-WHERE name = 'Doongan Collection Route';
+SELECT r.id, s.stop_order, s.label, s.lat, s.lng
+FROM routes r
+JOIN (VALUES
+  -- Libertad Collection Route (6 stops across Brgy. Libertad)
+  ('Libertad Collection Route', 1, 'Balangay Shrine / West Libertad', 8.9468, 125.4985),
+  ('Libertad Collection Route', 2, 'Libertad Barangay Hall', 8.9442, 125.5019),
+  ('Libertad Collection Route', 3, 'Libertad Public Market', 8.9435, 125.5065),
+  ('Libertad Collection Route', 4, 'Libertad - Capitol Drive', 8.9412, 125.5095),
+  ('Libertad Collection Route', 5, 'J.C. Aquino Ave (Libertad East)', 8.9428, 125.5145),
+  ('Libertad Collection Route', 6, 'Robinsons Place Butuan Frontage', 8.9432, 125.5185),
+
+  -- Ampayon Collection Route (6 stops across Brgy. Ampayon)
+  ('Ampayon Collection Route', 1, 'Caraga State University (CSU) Gate', 8.9557, 125.5978),
+  ('Ampayon Collection Route', 2, 'CSU Village / Ampayon West', 8.9582, 125.5955),
+  ('Ampayon Collection Route', 3, 'Ampayon Public Market', 8.9604, 125.5998),
+  ('Ampayon Collection Route', 4, 'Ampayon Barangay Hall', 8.9613, 125.6025),
+  ('Ampayon Collection Route', 5, 'Ampayon East Highway', 8.9625, 125.6065),
+  ('Ampayon Collection Route', 6, 'Ampayon North Residential', 8.9645, 125.6015),
+
+  -- Doongan Collection Route (6 stops across Brgy. Doongan)
+  ('Doongan Collection Route', 1, 'Doongan West (Salvador Calo St)', 8.9612, 125.5178),
+  ('Doongan Collection Route', 2, 'Doongan Residential Zone', 8.9605, 125.5210),
+  ('Doongan Collection Route', 3, 'Doongan Barangay Hall', 8.9593, 125.5237),
+  ('Doongan Collection Route', 4, 'Doongan Road South', 8.9562, 125.5238),
+  ('Doongan Collection Route', 5, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
+  ('Doongan Collection Route', 6, 'Doongan Parish Church (J. Rosales Ave)', 8.9555, 125.5275),
+
+  -- Tandang Sora Collection Route (6 stops inside actual Brgy. Tandang Sora)
+  ('Tandang Sora Collection Route', 1, 'T. Calo St West (Brgy. Tandang Sora)', 8.9516, 125.5305),
+  ('Tandang Sora Collection Route', 2, 'T. Calo St - Montilla Blvd Corner', 8.9515, 125.5365),
+  ('Tandang Sora Collection Route', 3, 'West Villanueva St East', 8.9498, 125.5365),
+  ('Tandang Sora Collection Route', 4, 'J.C. Aquino Ave - Montilla Blvd', 8.9464, 125.5365),
+  ('Tandang Sora Collection Route', 5, 'Jose B. Azote St / J.C. Aquino West', 8.9464, 125.5302),
+  ('Tandang Sora Collection Route', 6, 'West Lopez Jaena St (Tandang Sora Center)', 8.9485, 125.5322),
+
+  -- Villa Kananga Collection Route (6 stops across Brgy. Villa Kananga)
+  ('Villa Kananga Collection Route', 1, 'Villa Kananga North (Montalban St)', 8.9355, 125.5320),
+  ('Villa Kananga Collection Route', 2, 'Villa Kananga West Residential', 8.9330, 125.5305),
+  ('Villa Kananga Collection Route', 3, 'Villa Kananga Barangay Hall', 8.9298, 125.5365),
+  ('Villa Kananga Collection Route', 4, 'Villa Kananga Interior Road', 8.9275, 125.5345),
+  ('Villa Kananga Collection Route', 5, 'Villa Kananga South Highway', 8.9248, 125.5382),
+  ('Villa Kananga Collection Route', 6, 'Montilla Blvd South (Villa Kananga East)', 8.9315, 125.5398),
+
+  -- San Vicente Collection Route (6 stops across Brgy. San Vicente)
+  ('San Vicente Collection Route', 1, 'San Vicente North Entrance', 8.9118, 125.5528),
+  ('San Vicente Collection Route', 2, 'San Vicente West Residential', 8.9088, 125.5502),
+  ('San Vicente Collection Route', 3, 'San Vicente Barangay Hall', 8.9058, 125.5545),
+  ('San Vicente Collection Route', 4, 'San Vicente Covered Court', 8.9045, 125.5525),
+  ('San Vicente Collection Route', 5, 'San Vicente South Road', 8.9018, 125.5558),
+  ('San Vicente Collection Route', 6, 'San Vicente East Chapel', 8.9065, 125.5582),
+
+  -- Baan KM 3 Collection Route (6 stops across Brgy. Baan KM 3)
+  ('Baan KM 3 Collection Route', 1, 'Baan KM 3 West Junction', 8.9472, 125.5689),
+  ('Baan KM 3 Collection Route', 2, 'Baan Viaduct East Approach', 8.9485, 125.5735),
+  ('Baan KM 3 Collection Route', 3, 'Baan KM 3 Barangay Hall', 8.9492, 125.5783),
+  ('Baan KM 3 Collection Route', 4, 'Baan Commercial Strip', 8.9498, 125.5825),
+  ('Baan KM 3 Collection Route', 5, 'Baan North Residential', 8.9522, 125.5795),
+  ('Baan KM 3 Collection Route', 6, 'Baan Interior Block', 8.9515, 125.5750),
+
+  -- Ambago Collection Route (6 stops across Brgy. Ambago)
+  ('Ambago Collection Route', 1, 'Ambago South Junction', 8.9572, 125.5095),
+  ('Ambago Collection Route', 2, 'Ambago Residential East', 8.9595, 125.5112),
+  ('Ambago Collection Route', 3, 'Ambago Barangay Hall', 8.9607, 125.5069),
+  ('Ambago Collection Route', 4, 'Ambago Elementary School', 8.9618, 125.5082),
+  ('Ambago Collection Route', 5, 'Ambago Coastal Road North', 8.9642, 125.5050),
+  ('Ambago Collection Route', 6, 'Ambago West Purok Area', 8.9610, 125.5025)
+) AS s(route_name, stop_order, label, lat, lng)
+  ON r.name = s.route_name;
 
 -- 3. Replace schedules with uniform 1-waste-type-per-day schedule (4 routes per day)
 --    Mon: Biodegradable | Tue: Non-Biodegradable | Wed: Recyclable | Thu: Residual

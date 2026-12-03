@@ -33,9 +33,9 @@ WHERE (id = 'a1000000-0000-0000-0000-000000000003' OR name IN ('Purok 3 - Mabini
 
 UPDATE puroks
 SET name = 'Barangay Tandang Sora',
-    description = 'Poblacion Brgy. 12 near Guingona Park and downtown Butuan',
-    center_lat = 8.9480,
-    center_lng = 125.5430
+    description = 'Poblacion Brgy. 12 along T. Calo St, Villanueva St, and Lopez Jaena St',
+    center_lat = 8.9481,
+    center_lng = 125.5341
 WHERE (id = 'a1000000-0000-0000-0000-000000000004' OR name IN ('Purok 4 - Tandang Sora', 'Barangay Bonifacio', 'Barangay Tandang Sora'))
   AND NOT EXISTS (SELECT 1 FROM puroks p2 WHERE p2.name = 'Barangay Tandang Sora' AND p2.id <> puroks.id);
 
@@ -136,10 +136,12 @@ JOIN (VALUES
   ('Doongan Collection Route', 3, 'Doongan Parish Church', 8.9555, 125.5275),
   ('Doongan Collection Route', 4, 'Doongan Residential Zone', 8.9605, 125.5210),
 
-  ('Tandang Sora Collection Route', 1, 'Tandang Sora Barangay Hall', 8.9480, 125.5430),
-  ('Tandang Sora Collection Route', 2, 'Guingona Park Corner', 8.9486, 125.5425),
-  ('Tandang Sora Collection Route', 3, 'J.C. Aquino - Montilla Intersection', 8.9472, 125.5415),
-  ('Tandang Sora Collection Route', 4, 'Tandang Sora Inner Streets', 8.9490, 125.5442),
+  ('Tandang Sora Collection Route', 1, 'T. Calo St West (Brgy. Tandang Sora)', 8.9516, 125.5305),
+  ('Tandang Sora Collection Route', 2, 'T. Calo St - Montilla Blvd Corner', 8.9515, 125.5365),
+  ('Tandang Sora Collection Route', 3, 'West Villanueva St East', 8.9498, 125.5365),
+  ('Tandang Sora Collection Route', 4, 'J.C. Aquino Ave - Montilla Blvd', 8.9464, 125.5365),
+  ('Tandang Sora Collection Route', 5, 'Jose B. Azote St / J.C. Aquino West', 8.9464, 125.5302),
+  ('Tandang Sora Collection Route', 6, 'West Lopez Jaena St (Tandang Sora Center)', 8.9485, 125.5322),
 
   ('Villa Kananga Collection Route', 1, 'Villa Kananga Barangay Hall', 8.9296, 125.5379),
   ('Villa Kananga Collection Route', 2, 'Montilla Blvd South Entry', 8.9320, 125.5390),

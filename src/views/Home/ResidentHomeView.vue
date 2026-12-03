@@ -660,7 +660,7 @@ function segregationTip(wasteType) {
 async function loadResidentData() {
   try {
     const [{ data: schedulesData }, { data: routesData }, logs] = await Promise.all([
-      fetchSchedules({ perPage: 100 }),
+      fetchSchedules({ perPage: 200 }),
       fetchRoutes({ perPage: 100 }),
       fetchTodayCollectionLogs(),
     ])

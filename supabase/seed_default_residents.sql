@@ -29,9 +29,9 @@ BEGIN
       ('e1000000-0000-0000-0000-000000000005'::uuid, 'grace.doongan@basuratrack.test', 'Grace Ann Navarro', '09171000005', 'J. Rosales Ave, Brgy. Doongan, Butuan City', 'Barangay Doongan', 8.9550, 125.5270),
       ('e1000000-0000-0000-0000-000000000006'::uuid, 'paolo.doongan@basuratrack.test', 'Paolo Miguel Cruz', '09171000006', 'Purok 5, Brgy. Doongan, Butuan City', 'Barangay Doongan', 8.9598, 125.5225),
 
-      -- Barangay Tandang Sora (2 residents)
-      ('e1000000-0000-0000-0000-000000000007'::uuid, 'elena.tandangsora@basuratrack.test', 'Elena Mae Bautista', '09171000007', 'Lopez Jaena St, Brgy. Tandang Sora, Butuan City', 'Barangay Tandang Sora', 8.9484, 125.5428),
-      ('e1000000-0000-0000-0000-000000000008'::uuid, 'joseph.tandangsora@basuratrack.test', 'Joseph Allan Ramos', '09171000008', 'Montilla Blvd, Brgy. Tandang Sora, Butuan City', 'Barangay Tandang Sora', 8.9475, 125.5419),
+      -- Barangay Tandang Sora (2 residents inside real Brgy. Tandang Sora)
+      ('e1000000-0000-0000-0000-000000000007'::uuid, 'elena.tandangsora@basuratrack.test', 'Elena Mae Bautista', '09171000007', 'West Lopez Jaena St, Brgy. Tandang Sora, Butuan City', 'Barangay Tandang Sora', 8.9486, 125.5320),
+      ('e1000000-0000-0000-0000-000000000008'::uuid, 'joseph.tandangsora@basuratrack.test', 'Joseph Allan Ramos', '09171000008', 'West Villanueva St, Brgy. Tandang Sora, Butuan City', 'Barangay Tandang Sora', 8.9502, 125.5348),
 
       -- Barangay Villa Kananga (2 residents)
       ('e1000000-0000-0000-0000-000000000009'::uuid, 'joyce.villakananga@basuratrack.test', 'Joyce Marie Aquino', '09171000009', 'Purok 3, Brgy. Villa Kananga, Butuan City', 'Barangay Villa Kananga', 8.9302, 125.5382),
