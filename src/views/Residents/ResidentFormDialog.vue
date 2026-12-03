@@ -81,8 +81,9 @@ function initMap() {
   const el = document.getElementById('resident-pin-map')
   if (!el || map) return
 
-  const lat = form.value.lat || 8.9475
-  const lng = form.value.lng || 125.5406
+  const selectedPurok = props.puroks?.find((p) => p.id === form.value.purok_id)
+  const lat = form.value.lat || selectedPurok?.center_lat || 8.9475
+  const lng = form.value.lng || selectedPurok?.center_lng || 125.5406
 
   map = L.map(el).setView([lat, lng], 15)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

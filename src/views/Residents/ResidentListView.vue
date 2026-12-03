@@ -37,7 +37,16 @@
           {{ item.phone || '—' }}
         </template>
         <template #item.coords="{ item }">
-          <v-chip v-if="item.lat && item.lng" size="x-small" color="success" variant="tonal">
+          <v-chip
+            v-if="item.lat && item.lng"
+            size="x-small"
+            color="success"
+            variant="tonal"
+            link
+            style="cursor: pointer;"
+            title="Click to view location on map"
+            @click="openLocationMap(item)"
+          >
             <v-icon start size="x-small">mdi-map-marker</v-icon>Pinned
           </v-chip>
           <span v-else class="text-caption text-medium-emphasis">Not set</span>
@@ -54,12 +63,45 @@
       </v-data-table-server>
     </v-card>
 
+    <!-- Map Preview Dialog when clicking Pinned -->
+    <v-dialog v-model="mapDialogOpen" max-width="620">
+      <v-card v-if="selectedMapResident">
+        <v-card-title class="d-flex align-center justify-space-between">
+          <div>
+            <div class="text-h6">{{ selectedMapResident.full_name }}</div>
+            <div class="text-caption text-medium-emphasis">
+              {{ selectedMapResident.purok?.name || 'No barangay assigned' }}
+              <span v-if="selectedMapResident.address"> • {{ selectedMapResident.address }}</span>
+            </div>
+          </div>
+          <v-chip size="x-small" color="success" variant="tonal">
+            {{ selectedMapResident.lat?.toFixed(4) }}, {{ selectedMapResident.lng?.toFixed(4) }}
+          </v-chip>
+        </v-card-title>
+
+        <v-card-text>
+          <div style="height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(0,0,0,0.12);">
+            <div ref="previewMapEl" style="height: 100%; width: 100%;"></div>
+          </div>
+        </v-card-text>
+
+        <v-card-actions>
+          <v-btn variant="tonal" color="primary" prepend-icon="mdi-pencil" @click="editFromMapDialog">
+            Edit Location
+          </v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="mapDialogOpen = false">Close</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <ResidentFormDialog v-model="dialogOpen" :resident="selectedResident" :puroks="purokOptions" @saved="onSaved" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import L from 'leaflet'
 import { fetchResidents } from '@/services/residentService.js'
 import { fetchPuroks } from '@/services/purokService.js'
 import { useSnackbar } from '@/composables/useSnackbar.js'
@@ -77,6 +119,11 @@ const perPage = ref(10)
 const dialogOpen = ref(false)
 const selectedResident = ref(null)
 const purokOptions = ref([])
+
+const mapDialogOpen = ref(false)
+const selectedMapResident = ref(null)
+const previewMapEl = ref(null)
+let previewMap = null
 
 const headers = [
   { title: 'Full Name', key: 'full_name', sortable: false },
@@ -103,6 +150,56 @@ async function loadResidents() {
 function openEdit(r) { selectedResident.value = { ...r }; dialogOpen.value = true }
 function onSaved() { dialogOpen.value = false; loadResidents() }
 
+function openLocationMap(resident) {
+  selectedMapResident.value = resident
+  mapDialogOpen.value = true
+}
+
+function editFromMapDialog() {
+  const r = selectedMapResident.value
+  mapDialogOpen.value = false
+  if (r) openEdit(r)
+}
+
+function destroyPreviewMap() {
+  if (previewMap) {
+    previewMap.remove()
+    previewMap = null
+  }
+}
+
+function initPreviewMap() {
+  const r = selectedMapResident.value
+  if (!previewMapEl.value || !r?.lat || !r?.lng) return
+  destroyPreviewMap()
+
+  previewMap = L.map(previewMapEl.value).setView([r.lat, r.lng], 16)
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 19,
+  }).addTo(previewMap)
+
+  const popupEl = document.createElement('div')
+  const titleEl = document.createElement('strong')
+  titleEl.textContent = r.full_name || 'Resident'
+  popupEl.appendChild(titleEl)
+  popupEl.appendChild(document.createElement('br'))
+  popupEl.appendChild(document.createTextNode(r.address || r.purok?.name || ''))
+  L.marker([r.lat, r.lng]).addTo(previewMap).bindPopup(popupEl).openPopup()
+
+  setTimeout(() => previewMap?.invalidateSize(), 100)
+}
+
+watch(mapDialogOpen, async (open) => {
+  if (open) {
+    await nextTick()
+    await nextTick()
+    setTimeout(initPreviewMap, 150)
+  } else {
+    destroyPreviewMap()
+  }
+})
+
 function exportCSV() {
   const csv = Papa.unparse(residents.value.map(r => ({
     Name: r.full_name, Phone: r.phone || '', Address: r.address || '',
@@ -120,4 +217,6 @@ onMounted(async () => {
   loadResidents()
   try { const { data } = await fetchPuroks({ perPage: 100 }); purokOptions.value = data } catch (_) {}
 })
+
+onUnmounted(destroyPreviewMap)
 </script>

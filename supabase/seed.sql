@@ -1,5 +1,5 @@
 -- ============================================================
--- BasuraTrack — Seed Data
+-- BasuraTrack — Seed Data (Butuan City Barangays)
 -- Run AFTER schema.sql in Supabase SQL Editor
 -- ============================================================
 -- NOTE: User accounts must be created via Supabase Auth API or Dashboard.
@@ -7,7 +7,7 @@
 -- You can create them via the Auth dashboard or use the app's register page.
 --
 -- Test Accounts (create these in Supabase Auth → Users → Add User):
---   admin@basuratrack.test    / Admin123!     (then set role to 'admin' in profiles)
+--   admin@basuratrack.test      / Admin123!     (then set role to 'admin' in profiles)
 --   collector1@basuratrack.test / Collector123!
 --   collector2@basuratrack.test / Collector123!
 --   resident1@basuratrack.test through resident15@basuratrack.test / Resident123!
@@ -15,100 +15,162 @@
 -- After creating them, run this seed, then update profiles with the correct auth IDs.
 
 -- ============================================================
--- BARANGAYS (4 barangay zones around Butuan City)
+-- BARANGAYS (8 real barangays in Butuan City)
 -- ============================================================
 INSERT INTO puroks (id, name, description, center_lat, center_lng) VALUES
-  ('a1000000-0000-0000-0000-000000000001', 'Barangay Libertad', 
-   'Downtown area near Butuan City Hall', 8.9475, 125.5406),
-  ('a1000000-0000-0000-0000-000000000002', 'Barangay Rizal', 
-   'Commercial district along J.C. Aquino Avenue', 8.9512, 125.5350),
-  ('a1000000-0000-0000-0000-000000000003', 'Barangay Mabini', 
-   'Residential area near Robinsons Place', 8.9440, 125.5310),
-  ('a1000000-0000-0000-0000-000000000004', 'Barangay Bonifacio', 
-   'Area near Guingona Park and Agusan River', 8.9530, 125.5450)
+  ('a1000000-0000-0000-0000-000000000001', 'Barangay Libertad',
+   'Urban western barangay near Balangay Shrine and Robinsons Place Butuan', 8.9442, 125.5019),
+  ('a1000000-0000-0000-0000-000000000002', 'Barangay Ampayon',
+   'Eastern educational hub home to Caraga State University', 8.9613, 125.6025),
+  ('a1000000-0000-0000-0000-000000000003', 'Barangay Doongan',
+   'Urban administrative center along J. Rosales Avenue and City Hall', 8.9593, 125.5237),
+  ('a1000000-0000-0000-0000-000000000004', 'Barangay Tandang Sora',
+   'Poblacion Brgy. 12 near Guingona Park and downtown Butuan', 8.9480, 125.5430),
+  ('a1000000-0000-0000-0000-000000000005', 'Barangay Villa Kananga',
+   'Southern residential and commercial barangay along Montilla Boulevard', 8.9296, 125.5379),
+  ('a1000000-0000-0000-0000-000000000006', 'Barangay San Vicente',
+   'Southern residential barangay in Butuan City', 8.9055, 125.5549),
+  ('a1000000-0000-0000-0000-000000000007', 'Barangay Baan KM 3',
+   'Eastern commercial corridor along the Butuan National Highway', 8.9492, 125.5783),
+  ('a1000000-0000-0000-0000-000000000008', 'Barangay Ambago',
+   'Northwestern residential and coastal barangay in Butuan City', 8.9607, 125.5069)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- TRUCKS (3 garbage trucks)
+-- TRUCKS (8 active trucks — 1 dedicated truck per barangay + 1 backup)
 -- ============================================================
 INSERT INTO trucks (id, plate_no, capacity, status) VALUES
   ('b1000000-0000-0000-0000-000000000001', 'AGN-1234', '6 cubic meters', 'active'),
   ('b1000000-0000-0000-0000-000000000002', 'AGN-5678', '8 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000004', 'AGN-2403', '6 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000005', 'AGN-2404', '6 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000006', 'AGN-2405', '8 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000007', 'AGN-2406', '6 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000008', 'AGN-2407', '8 cubic meters', 'active'),
+  ('b1000000-0000-0000-0000-000000000009', 'AGN-2408', '6 cubic meters', 'active'),
   ('b1000000-0000-0000-0000-000000000003', 'AGN-9012', '6 cubic meters', 'maintenance')
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- ROUTES (4 routes, one per purok)
+-- ROUTES (8 collection routes, 1 dedicated route & truck per barangay)
 -- Collector IDs will be updated after user accounts are created
 -- ============================================================
 INSERT INTO routes (id, name, purok_id, truck_id, collector_id, color) VALUES
-  ('c1000000-0000-0000-0000-000000000001', 'Libertad Main Route',
+  ('c1000000-0000-0000-0000-000000000001', 'Libertad Collection Route',
    'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', NULL, '#4CAF50'),
-  ('c1000000-0000-0000-0000-000000000002', 'Rizal Loop Route',
+  ('c1000000-0000-0000-0000-000000000002', 'Ampayon Collection Route',
    'a1000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000002', NULL, '#2196F3'),
-  ('c1000000-0000-0000-0000-000000000003', 'Mabini Circuit Route',
-   'a1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000001', NULL, '#FF9800'),
-  ('c1000000-0000-0000-0000-000000000004', 'Bonifacio River Route',
-   'a1000000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000002', NULL, '#9C27B0')
+  ('c1000000-0000-0000-0000-000000000003', 'Doongan Collection Route',
+   'a1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000004', NULL, '#FF9800'),
+  ('c1000000-0000-0000-0000-000000000004', 'Tandang Sora Collection Route',
+   'a1000000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000005', NULL, '#9C27B0'),
+  ('c1000000-0000-0000-0000-000000000005', 'Villa Kananga Collection Route',
+   'a1000000-0000-0000-0000-000000000005', 'b1000000-0000-0000-0000-000000000006', NULL, '#009688'),
+  ('c1000000-0000-0000-0000-000000000006', 'San Vicente Collection Route',
+   'a1000000-0000-0000-0000-000000000006', 'b1000000-0000-0000-0000-000000000007', NULL, '#E91E63'),
+  ('c1000000-0000-0000-0000-000000000007', 'Baan KM 3 Collection Route',
+   'a1000000-0000-0000-0000-000000000007', 'b1000000-0000-0000-0000-000000000008', NULL, '#3F51B5'),
+  ('c1000000-0000-0000-0000-000000000008', 'Ambago Collection Route',
+   'a1000000-0000-0000-0000-000000000008', 'b1000000-0000-0000-0000-000000000009', NULL, '#795548')
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- ROUTE STOPS (realistic stops around Butuan City)
+-- ROUTE STOPS (realistic stops per barangay in Butuan City)
 -- ============================================================
 INSERT INTO route_stops (route_id, stop_order, label, lat, lng) VALUES
-  -- Libertad Main Route stops
-  ('c1000000-0000-0000-0000-000000000001', 1, 'City Hall Corner', 8.9475, 125.5406),
-  ('c1000000-0000-0000-0000-000000000001', 2, 'Libertad Market', 8.9480, 125.5415),
-  ('c1000000-0000-0000-0000-000000000001', 3, 'Libertad Church', 8.9470, 125.5420),
-  ('c1000000-0000-0000-0000-000000000001', 4, 'Libertad School', 8.9465, 125.5400),
+  -- Libertad Collection Route
+  ('c1000000-0000-0000-0000-000000000001', 1, 'Libertad Barangay Hall', 8.9442, 125.5019),
+  ('c1000000-0000-0000-0000-000000000001', 2, 'Balangay Shrine Area', 8.9455, 125.5005),
+  ('c1000000-0000-0000-0000-000000000001', 3, 'Libertad Public Market', 8.9435, 125.5060),
+  ('c1000000-0000-0000-0000-000000000001', 4, 'Robinsons Place Butuan Frontage', 8.9430, 125.5180),
 
-  -- Rizal Loop Route stops
-  ('c1000000-0000-0000-0000-000000000002', 1, 'J.C. Aquino Start', 8.9512, 125.5350),
-  ('c1000000-0000-0000-0000-000000000002', 2, 'Gaisano Mall Area', 8.9520, 125.5340),
-  ('c1000000-0000-0000-0000-000000000002', 3, 'Rizal Park', 8.9505, 125.5330),
-  ('c1000000-0000-0000-0000-000000000002', 4, 'Rizal Residential', 8.9510, 125.5360),
+  -- Ampayon Collection Route
+  ('c1000000-0000-0000-0000-000000000002', 1, 'Ampayon Barangay Hall', 8.9613, 125.6025),
+  ('c1000000-0000-0000-0000-000000000002', 2, 'Caraga State University Gate', 8.9557, 125.5978),
+  ('c1000000-0000-0000-0000-000000000002', 3, 'Ampayon Public Market', 8.9602, 125.5995),
+  ('c1000000-0000-0000-0000-000000000002', 4, 'Ampayon Highway Junction', 8.9620, 125.6050),
 
-  -- Mabini Circuit Route stops
-  ('c1000000-0000-0000-0000-000000000003', 1, 'Robinsons Entrance', 8.9440, 125.5310),
-  ('c1000000-0000-0000-0000-000000000003', 2, 'Mabini Homes', 8.9445, 125.5320),
-  ('c1000000-0000-0000-0000-000000000003', 3, 'Mabini Basketball Court', 8.9435, 125.5325),
-  ('c1000000-0000-0000-0000-000000000003', 4, 'Mabini Chapel', 8.9430, 125.5305),
+  -- Doongan Collection Route
+  ('c1000000-0000-0000-0000-000000000003', 1, 'Doongan Barangay Hall', 8.9593, 125.5237),
+  ('c1000000-0000-0000-0000-000000000003', 2, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
+  ('c1000000-0000-0000-0000-000000000003', 3, 'Doongan Parish Church', 8.9555, 125.5275),
+  ('c1000000-0000-0000-0000-000000000003', 4, 'Doongan Residential Zone', 8.9605, 125.5210),
 
-  -- Bonifacio River Route stops
-  ('c1000000-0000-0000-0000-000000000004', 1, 'Guingona Park', 8.9530, 125.5450),
-  ('c1000000-0000-0000-0000-000000000004', 2, 'Riverside Walk', 8.9535, 125.5460),
-  ('c1000000-0000-0000-0000-000000000004', 3, 'Bonifacio Bridge', 8.9525, 125.5470),
-  ('c1000000-0000-0000-0000-000000000004', 4, 'Bonifacio Housing', 8.9540, 125.5445)
+  -- Tandang Sora Collection Route
+  ('c1000000-0000-0000-0000-000000000004', 1, 'Tandang Sora Barangay Hall', 8.9480, 125.5430),
+  ('c1000000-0000-0000-0000-000000000004', 2, 'Guingona Park Corner', 8.9486, 125.5425),
+  ('c1000000-0000-0000-0000-000000000004', 3, 'J.C. Aquino - Montilla Intersection', 8.9472, 125.5415),
+  ('c1000000-0000-0000-0000-000000000004', 4, 'Tandang Sora Inner Streets', 8.9490, 125.5442),
+
+  -- Villa Kananga Collection Route
+  ('c1000000-0000-0000-0000-000000000005', 1, 'Villa Kananga Barangay Hall', 8.9296, 125.5379),
+  ('c1000000-0000-0000-0000-000000000005', 2, 'Montilla Blvd South Entry', 8.9320, 125.5390),
+  ('c1000000-0000-0000-0000-000000000005', 3, 'Villa Kananga School Zone', 8.9285, 125.5365),
+  ('c1000000-0000-0000-0000-000000000005', 4, 'Villa Kananga Subdivision', 8.9270, 125.5385),
+
+  -- San Vicente Collection Route
+  ('c1000000-0000-0000-0000-000000000006', 1, 'San Vicente Barangay Hall', 8.9055, 125.5549),
+  ('c1000000-0000-0000-0000-000000000006', 2, 'San Vicente Covered Court', 8.9065, 125.5535),
+  ('c1000000-0000-0000-0000-000000000006', 3, 'San Vicente Main Road', 8.9045, 125.5560),
+  ('c1000000-0000-0000-0000-000000000006', 4, 'San Vicente Chapel', 8.9038, 125.5540),
+
+  -- Baan KM 3 Collection Route
+  ('c1000000-0000-0000-0000-000000000007', 1, 'Baan KM 3 Barangay Hall', 8.9492, 125.5783),
+  ('c1000000-0000-0000-0000-000000000007', 2, 'Baan Viaduct Approach', 8.9485, 125.5735),
+  ('c1000000-0000-0000-0000-000000000007', 3, 'Baan Commercial Strip', 8.9498, 125.5800),
+  ('c1000000-0000-0000-0000-000000000007', 4, 'Baan Residential Block', 8.9510, 125.5775),
+
+  -- Ambago Collection Route
+  ('c1000000-0000-0000-0000-000000000008', 1, 'Ambago Barangay Hall', 8.9607, 125.5069),
+  ('c1000000-0000-0000-0000-000000000008', 2, 'Ambago Elementary School', 8.9615, 125.5082),
+  ('c1000000-0000-0000-0000-000000000008', 3, 'Ambago Coastal Road', 8.9630, 125.5055),
+  ('c1000000-0000-0000-0000-000000000008', 4, 'Ambago Residential Area', 8.9592, 125.5090)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- SCHEDULES (weekly, covering all waste types)
+-- SCHEDULES (everyday 7-day balanced collection, 4-5 routes per day)
 -- day_of_week: 0=Sunday, 1=Monday ... 6=Saturday
 -- ============================================================
 INSERT INTO schedules (id, route_id, day_of_week, start_time, end_time, waste_type, active) VALUES
-  -- Monday: Biodegradable for all routes
+  -- Biodegradable (Mon: Group A, Tue: Group B)
   ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 1, '06:00', '09:00', 'biodegradable', true),
   ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 1, '06:00', '09:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000003', 1, '09:00', '12:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000004', 1, '09:00', '12:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000003', 1, '07:00', '10:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000004', 1, '07:00', '10:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000017', 'c1000000-0000-0000-0000-000000000005', 2, '06:00', '09:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000006', 2, '06:00', '09:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000019', 'c1000000-0000-0000-0000-000000000007', 2, '07:00', '10:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000020', 'c1000000-0000-0000-0000-000000000008', 2, '07:00', '10:00', 'biodegradable', true),
 
-  -- Wednesday: Non-biodegradable
-  ('d1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 3, '06:00', '09:00', 'non_biodegradable', true),
+  -- Non-biodegradable (Tue: Libertad, Wed: Ampayon/Doongan/Tandang Sora, Thu: Group B)
+  ('d1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 2, '08:00', '11:00', 'non_biodegradable', true),
   ('d1000000-0000-0000-0000-000000000006', 'c1000000-0000-0000-0000-000000000002', 3, '06:00', '09:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 3, '09:00', '12:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000004', 3, '09:00', '12:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 3, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000004', 3, '07:00', '10:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000021', 'c1000000-0000-0000-0000-000000000005', 4, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000022', 'c1000000-0000-0000-0000-000000000006', 4, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000023', 'c1000000-0000-0000-0000-000000000007', 4, '07:00', '10:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000024', 'c1000000-0000-0000-0000-000000000008', 4, '07:00', '10:00', 'non_biodegradable', true),
 
-  -- Friday: Recyclable
-  ('d1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000001', 5, '06:00', '09:00', 'recyclable', true),
+  -- Recyclable (Mon: Villa Kananga, Wed: San Vicente/Baan, Thu: Libertad, Fri: Ampayon/Doongan/Tandang Sora/Ambago)
+  ('d1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000001', 4, '08:00', '11:00', 'recyclable', true),
   ('d1000000-0000-0000-0000-000000000010', 'c1000000-0000-0000-0000-000000000002', 5, '06:00', '09:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000003', 5, '09:00', '12:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000004', 5, '09:00', '12:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000003', 5, '06:00', '09:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000004', 5, '07:00', '10:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000025', 'c1000000-0000-0000-0000-000000000005', 1, '08:00', '11:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000026', 'c1000000-0000-0000-0000-000000000006', 3, '08:00', '11:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000027', 'c1000000-0000-0000-0000-000000000007', 3, '08:00', '11:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000028', 'c1000000-0000-0000-0000-000000000008', 5, '07:00', '10:00', 'recyclable', true),
 
-  -- Saturday: Residual
+  -- Residual (Sat: Group A, Sun: Group B)
   ('d1000000-0000-0000-0000-000000000013', 'c1000000-0000-0000-0000-000000000001', 6, '06:00', '09:00', 'residual', true),
   ('d1000000-0000-0000-0000-000000000014', 'c1000000-0000-0000-0000-000000000002', 6, '06:00', '09:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 6, '09:00', '12:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000004', 6, '09:00', '12:00', 'residual', true)
+  ('d1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 6, '07:00', '10:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000004', 6, '07:00', '10:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000029', 'c1000000-0000-0000-0000-000000000005', 0, '06:00', '09:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000030', 'c1000000-0000-0000-0000-000000000006', 0, '06:00', '09:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000031', 'c1000000-0000-0000-0000-000000000007', 0, '07:00', '10:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000032', 'c1000000-0000-0000-0000-000000000008', 0, '07:00', '10:00', 'residual', true)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
@@ -135,31 +197,20 @@ INSERT INTO collection_logs (schedule_id, collection_date, status, notes) VALUES
 ON CONFLICT (schedule_id, collection_date) DO NOTHING;
 
 -- ============================================================
--- SAMPLE MISSED PICKUP REPORTS
--- (resident_id will need to be updated after creating user accounts)
--- ============================================================
--- These use placeholder UUIDs; update after creating resident accounts
--- INSERT INTO missed_pickup_reports (resident_id, purok_id, report_date, description, lat, lng, status) VALUES
---   ('<resident1_uuid>', 'a1000000-0000-0000-0000-000000000001', CURRENT_DATE - 2, 
---    'Garbage was not collected yesterday even though it was scheduled', 8.9478, 125.5410, 'resolved'),
---   ('<resident2_uuid>', 'a1000000-0000-0000-0000-000000000003', CURRENT_DATE - 1,
---    'The truck skipped our street corner near the basketball court', 8.9436, 125.5322, 'open');
-
--- ============================================================
 -- SAMPLE ANNOUNCEMENTS
 -- ============================================================
 INSERT INTO announcements (title, body, purok_id, sms_sent) VALUES
   ('Holiday Schedule Change',
-   'Due to the upcoming holiday on November 1 (All Saints Day), garbage collection for all puroks will be moved to November 2. Please prepare your waste accordingly.',
+   'Due to the upcoming holiday, garbage collection for all Butuan City barangays will move to the next day. Please prepare your waste accordingly.',
    NULL, false),
-  ('Purok 1 Special Collection',
-   'There will be a special bulky waste collection in Purok 1 - Libertad this Saturday from 7 AM to 11 AM. Please place large items at the designated collection points.',
+  ('Barangay Libertad Special Collection',
+   'There will be a special bulky waste collection in Barangay Libertad this Saturday from 7 AM to 11 AM. Please place large items at the designated collection points.',
    'a1000000-0000-0000-0000-000000000001', false),
   ('Waste Segregation Reminder',
    'Please remember to properly segregate your waste: GREEN bags for biodegradable, YELLOW for non-biodegradable, BLUE for recyclable, and RED for residual waste. Thank you for your cooperation!',
    NULL, true),
   ('New Recycling Drop-off Point',
-   'A new recycling drop-off point has been set up near Robinsons Place in Purok 3 - Mabini. You can bring recyclable materials any day from 8 AM to 5 PM.',
+   'A new recycling drop-off point has been set up near Butuan City Hall in Barangay Doongan. You can bring recyclable materials any day from 8 AM to 5 PM.',
    'a1000000-0000-0000-0000-000000000003', false)
 ON CONFLICT DO NOTHING;
 
@@ -167,8 +218,8 @@ ON CONFLICT DO NOTHING;
 -- SAMPLE INTEGRATION LOGS (for demo purposes)
 -- ============================================================
 INSERT INTO integration_logs (service, action, request_payload, response_payload, status) VALUES
-  ('semaphore', 'send_sms', 
-   '{"to": "09171234567", "message": "BasuraTrack: Tomorrow, Monday 6:00 AM, collection for biodegradable in Purok 1 - Libertad."}'::jsonb,
+  ('semaphore', 'send_sms',
+   '{"to": "09171234567", "message": "BasuraTrack: Tomorrow, Monday 6:00 AM, collection for biodegradable in Barangay Libertad."}'::jsonb,
    '{"message_id": "sem_123456", "status": "sent"}'::jsonb,
    'success'),
   ('nominatim', 'geocode',

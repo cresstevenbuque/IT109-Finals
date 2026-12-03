@@ -69,6 +69,7 @@
     <PurokFormDialog
       v-model="dialogOpen"
       :purok="selectedPurok"
+      :puroks="puroks"
       @saved="onSaved"
     />
   </div>

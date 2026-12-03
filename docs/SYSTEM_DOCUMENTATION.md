@@ -1,413 +1,206 @@
 # BasuraTrack — System Documentation
-## Barangay Garbage Collection Scheduler
+## Barangay Garbage Collection Scheduler (Butuan City)
 ### IT 109: System Integration and Architecture — Final Project
 
 ---
 
-## 1. PROJECT OVERVIEW
+## 1. What BasuraTrack Is (Project Overview)
 
-**BasuraTrack** is a full-stack web application for managing garbage collection operations in Butuan City barangays. It allows barangay officials (admin) to manage collection routes, schedules, trucks, and residents while providing collectors a mobile-friendly interface to log daily operations and giving residents visibility into their collection schedule.
+**BasuraTrack** is a web-based garbage collection scheduling and tracking system built for **8 real barangays in Butuan City** (`Libertad`, `Ampayon`, `Doongan`, `Tandang Sora`, `Villa Kananga`, `San Vicente`, `Baan KM 3`, and `Ambago`).
 
-### Real-World Problem Solved
-- Residents miss garbage collection because they don't know the schedule
-- Barangay officials have no centralized system to manage routes and track completion
-- There is no record of delayed or skipped collections
-- Communication between officials and residents is slow
+### The Everyday Problem It Solves
+- Residents often miss garbage pickup because they aren't sure what day or waste type is scheduled in their barangay.
+- Barangay officials track routes, trucks, and complaints manually, making it hard to see what was completed or delayed.
+- Sudden rain can delay collection trucks, and residents don't get early heads-up warnings.
 
 ### How BasuraTrack Solves It
-- Centralized schedule management with a weekly calendar view
-- Real-time collection logging by truck collectors
-- Resident portal showing their next pickup and route map
-- Missed pickup reporting with photo upload
-- Weather-aware notifications (rain delay warnings)
-- Integration logs for full API audit trail
+- **Everyday 7-Day Schedule:** Balanced Monday–Sunday calendar (4–5 collections per day) covering Biodegradable, Non-Biodegradable, Recyclable, and Residual waste.
+- **1 Dedicated Truck & Route per Barangay:** Every barangay has its own collection route, map stops, and assigned truck.
+- **Interactive Maps & Pinning:** Admins can locate barangays, plot collection stops, and view or pin resident homes on real Butuan City maps.
+- **Weather-Aware Dashboard:** Automatically checks Butuan City's 24-hour forecast and warns admins when rain is expected.
+- **Collector & Resident Portals:** Truck collectors can log today's route status in one click, and residents can check their schedule or report missed pickups with a photo.
 
 ---
 
-## 2. TECH STACK
+## 2. Tech Stack (Plain-English Summary)
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Frontend** | Vue 3 (Composition API) | Reactive UI framework |
-| **Build Tool** | Vite 5 | Fast development server and bundler |
-| **UI Framework** | Vuetify 3 | Material Design components (tables, forms, dialogs) |
-| **State Management** | Pinia | Centralized auth state store |
-| **Routing** | Vue Router 4 | Page navigation with role-based guards |
-| **Backend/Database** | Supabase (PostgreSQL) | Cloud database with Row Level Security |
-| **Authentication** | Supabase Auth | JWT-based email/password login |
-| **File Storage** | Supabase Storage | Photo uploads for missed pickup reports |
-| **Edge Functions** | Supabase (Deno/TypeScript) | Server-side SMS and weather API calls |
-| **Maps** | Leaflet.js + OpenStreetMap | Interactive map display |
-| **Geocoding** | Nominatim API | Convert addresses to GPS coordinates |
-| **Weather** | OpenWeather API | Rain forecast for collection delay warnings |
-| **SMS** | Semaphore API | SMS notifications to residents (Philippine network) |
-| **Charts** | Chart.js via vue-chartjs | Dashboard analytics bar chart |
-| **CSV Export** | PapaParse | Export resident data to spreadsheet |
+| Layer | Technology | What It Does in Simple Terms |
+|---|---|---|
+| **Frontend** | Vue 3 (Composition API) + Vite 5 | Builds the fast, reactive web pages |
+| **UI Components** | Vuetify 3 | Gives us clean tables, buttons, cards, and pop-up dialogs |
+| **State Management** | Pinia | Keeps track of who is currently logged in |
+| **Routing** | Vue Router 4 | Controls page navigation and blocks pages based on user role |
+| **Database & Backend** | Supabase (PostgreSQL) | Cloud database with Row Level Security (RLS) so users only access what they're allowed to |
+| **Authentication** | Supabase Auth | Handles email/password login using JWT tokens |
+| **File Storage** | Supabase Storage | Saves uploaded photos when residents report a missed pickup |
+| **Interactive Maps** | Leaflet.js + OpenStreetMap | Displays real Butuan City maps, route lines, and home pins (free, no API key needed) |
+| **Geocoding API** | Nominatim API | Turns a typed address or barangay name into GPS latitude/longitude coordinates |
+| **Weather API** | OpenWeather API | Checks Butuan City's 24-hour rain forecast for the Admin Dashboard |
+| **Charts & CSV** | Chart.js (`vue-chartjs`) & PapaParse | Renders the dashboard completion chart and exports resident lists to CSV |
+| **Bonus (Edge Function)** | Semaphore SMS / Resend | Server-side Edge Function ready for SMS/email blasts once a paid API key is added |
 
 ---
 
-## 3. USER ROLES AND ACCESS
+## 3. Who Uses the System (3 User Roles)
 
-| Role | Default Page | What They Can Do |
-|------|-------------|-----------------|
-| **Admin** (Barangay Official) | Dashboard | Manage everything: barangays, trucks, routes, schedules, residents, logs, announcements, view integration logs |
-| **Collector** (Truck Driver) | Today's Routes | View assigned routes for today, log collection status (completed/delayed/skipped) |
-| **Resident** | My Home | View their collection schedule and route on map, report missed pickups with photo, read announcements |
+| Role | Home Page | What They Can Do |
+|---|---|---|
+| **Admin** (Barangay Official) | Dashboard (`/`) | Manages barangays, trucks, routes & stops, schedules, residents, collection logs, missed pickup reports, announcements, and integration logs |
+| **Collector** (Truck Driver) | Today's Routes (`/collector`) | Views routes assigned to them for today and logs whether collection was `completed`, `delayed`, or `skipped` |
+| **Resident** | My Home (`/home`) | Checks their barangay's next pickup, views the collection route on the map, reads announcements, and reports missed pickups with photo proof |
 
-### How Role-Based Access Works
-1. User registers with email/password → a `profiles` row is auto-created by a PostgreSQL trigger
-2. Admin sets the user's `role` in the profiles table (`admin`, `collector`, `resident`)
-3. Vue Router checks the role on every page navigation:
-   - If `meta.roles` doesn't include the user's role → redirect to their home page
-   - If not authenticated → redirect to login
-4. Supabase Row Level Security (RLS) also enforces permissions at the database level
-
-**File:** `src/router/index.js` (navigation guards), `src/stores/auth.js` (auth state)
+### How Login & Role Protection Work
+1. A user signs up or logs in with email and password (`src/stores/auth.js`).
+2. Supabase Auth issues a **JWT token** and a PostgreSQL trigger (`handle_new_user()`) creates their row in the `profiles` table.
+3. Every time the user opens a page, **Vue Router** (`src/router/index.js`) checks their role (`admin`, `collector`, or `resident`). If they try to open a page meant for another role, they are redirected to their own home page.
+4. Even if someone bypasses the frontend, **Supabase Row Level Security (RLS)** enforces permissions directly inside the database.
 
 ---
 
-## 4. APPLICATION MODULES (All with full CRUD)
+## 4. Main Modules Explained
 
-### 4.1 Barangays Module
-- **Purpose:** Define the geographic zones in the barangay
-- **CRUD:** Create/Edit/Delete barangay zones with name, description, and GPS coordinates
-- **Files:** `src/views/Puroks/PurokListView.vue`, `PurokFormDialog.vue`, `src/services/purokService.js`
+### 4.1 Barangays (`src/views/Puroks/`)
+- **What it manages:** The 8 real Butuan City barangays (`Barangay Libertad`, `Barangay Ampayon`, `Barangay Doongan`, `Barangay Tandang Sora`, `Barangay Villa Kananga`, `Barangay San Vicente`, `Barangay Baan KM 3`, and `Barangay Ambago`).
+- **Interactive Map Picker (`PurokFormDialog.vue`):** When adding or editing a barangay, an interactive **Leaflet + OpenStreetMap** map appears right inside the dialog. You can click anywhere on the map, drag the marker, type coordinates, or click **"Locate Barangay on Map"** (powered by **Nominatim**) to automatically find and pin it.
+- **Quick Resident Editing:** When editing an existing barangay, the dialog also lists all residents assigned to that barangay with an **Edit** button next to each one.
 
-### 4.2 Trucks Module
-- **Purpose:** Manage garbage trucks and their operational status
-- **CRUD:** Create/Edit/Delete trucks with plate number, capacity, and status (active/maintenance/retired)
-- **Files:** `src/views/Trucks/TruckListView.vue`, `TruckFormDialog.vue`, `src/services/truckService.js`
+### 4.2 Trucks & Crew (`src/views/Trucks/`)
+- **What it manages:** Garbage trucks with plate number, capacity, and status (`active` or `maintenance`).
+- **Default Setup:** Configured with **1 dedicated active truck per barangay** (`AGN-1234`, `AGN-5678`, `AGN-2403` through `AGN-2408`) plus 1 maintenance backup truck (`AGN-9012`).
 
-### 4.3 Routes & Stops Module
-- **Purpose:** Define collection routes with stops plotted on an interactive map
-- **CRUD:** Create/Edit/Delete routes, assign barangay/truck/collector, add stops by clicking the map
-- **Map Integration:** Leaflet draws polylines connecting stops, OpenStreetMap provides the map tiles
-- **Files:** `src/views/Routes/RouteListView.vue`, `RouteFormDialog.vue`, `RouteMapView.vue`, `src/services/routeService.js`
+### 4.3 Routes & Stops (`src/views/Routes/`)
+- **What it manages:** One dedicated collection route per barangay (`Libertad Collection Route`, `Ampayon Collection Route`, `Doongan Collection Route`, `Tandang Sora Collection Route`, `Villa Kananga Collection Route`, `San Vicente Collection Route`, `Baan KM 3 Collection Route`, and `Ambago Collection Route`).
+- **Map Editor (`RouteMapView.vue`):** Admins can click on the map to add collection stops along real Butuan City landmarks, drag to reorder them, and see the color-coded route polyline.
 
-### 4.4 Schedules Module
-- **Purpose:** Set weekly collection schedules per route and waste type
-- **CRUD:** Create/Edit/Delete schedules with day of week, time range, waste type, and active status
-- **Views:** Calendar view (7-day grid) and Table view
-- **Waste Types:** Biodegradable (green), Non-Biodegradable (orange), Recyclable (blue), Hazardous (red), Residual (grey)
-- **Files:** `src/views/Schedules/ScheduleListView.vue`, `ScheduleFormDialog.vue`, `src/services/scheduleService.js`
+### 4.4 Schedules (`src/views/Schedules/`)
+- **What it manages:** Weekly collection schedules per route and waste type, shown in both a **7-day Calendar View** and a **Table View**.
+- **Everyday Balanced Collection:** Collections are spread evenly from **Monday to Sunday** (4–5 routes per day, 32 schedules total) so no day is empty and no single day has an overwhelmingly long list.
+- **4 Waste Types:**
+  - **Biodegradable** (Green)
+  - **Non-Biodegradable** (Orange)
+  - **Recyclable** (Blue)
+  - **Residual** (Red)
 
-### 4.5 Residents Module
-- **Purpose:** Manage resident profiles with addresses and map locations
-- **CRUD:** Read/Edit resident profiles, assign to barangay, geocode address, export to CSV
-- **Geocoding Integration:** Click "Geocode Address" → Nominatim API converts address to lat/lng → pin placed on map
-- **CSV Export:** PapaParse library exports resident data as downloadable spreadsheet
-- **Files:** `src/views/Residents/ResidentListView.vue`, `ResidentFormDialog.vue`, `src/services/residentService.js`
+### 4.5 Residents (`src/views/Residents/`)
+- **What it manages:** Resident profiles (`full_name`, `phone`, `address`, assigned barangay, and GPS coordinates).
+- **Default Residents:** Seeded with **16 editable default residents** (2 per barangay across all 8 Butuan City barangays) so every barangay has sample data ready to demonstrate and edit.
+- **Clickable `Pinned` Map Preview (`ResidentListView.vue`):** Clicking the green **`Pinned`** badge in the Location column opens a pop-up map centered on that resident's home coordinates with their name, address, and an **Edit Location** shortcut.
+- **Address Geocoding (`ResidentFormDialog.vue`):** Typing a resident's address and clicking **"Geocode Address"** calls the **Nominatim API** to drop their pin on the map automatically (or you can click/drag the pin manually).
+- **CSV Export:** Exports the resident table to a `.csv` file using PapaParse.
 
-### 4.6 Collection Logs Module
-- **Purpose:** Track daily collection status for each scheduled route
-- **CRUD:** Create/Edit/Delete logs with date, schedule, status (completed/delayed/skipped), and notes
-- **Collector View:** Simplified "Today's Routes" page for collectors to one-click log their assigned collections
-- **Files:** `src/views/CollectionLogs/CollectionLogListView.vue`, `CollectionLogFormDialog.vue`, `CollectorTodayView.vue`
+### 4.6 Collection Logs (`src/views/CollectionLogs/`)
+- **Admin View:** Full CRUD table to review or record daily collection outcomes (`completed`, `delayed`, or `skipped`).
+- **Collector View (`CollectorTodayView.vue`):** Simplified mobile-friendly page showing only today's scheduled routes for quick one-click logging.
 
-### 4.7 Missed Pickup Reports Module
-- **Purpose:** Allow residents to report missed garbage pickups with photo evidence
-- **CRUD:** Create/Edit/Delete reports with description, location (map pin), photo upload, and status workflow
-- **Photo Upload:** Supabase Storage bucket stores images, public URL saved to database
-- **Status Flow:** open → acknowledged → resolved
-- **Files:** `src/views/MissedPickups/MissedPickupListView.vue`, `MissedPickupFormDialog.vue`
+### 4.7 Missed Pickup Reports (`src/views/MissedPickups/`)
+- Residents can submit missed pickup complaints with a description, map pin location, and photo upload stored in Supabase Storage (`report-photos` bucket).
+- Status workflow: `open` → `in_progress` → `resolved`.
 
-### 4.8 Announcements Module
-- **Purpose:** Broadcast messages to residents (e.g., schedule changes, holidays)
-- **CRUD:** Create/Edit/Delete announcements with title, body, target barangay, and priority
-- **SMS Integration:** "Send SMS" button calls the Edge Function to notify residents via Semaphore API
-- **Files:** `src/views/Announcements/AnnouncementListView.vue`, `AnnouncementFormDialog.vue`
+### 4.8 Announcements (`src/views/Announcements/`)
+- Admins can broadcast schedule updates or reminders (either city-wide or targeted to one barangay) and optionally trigger the `send-sms` Edge Function.
 
-### 4.9 Dashboard (Admin)
-- **Purpose:** Overview of today's operations with analytics
-- **Features:** Stat cards (today's collections, completed, delayed, open reports), weather banner, completion rate chart per barangay
-- **Weather Integration:** OpenWeather API shows current temperature and rain warnings
-- **Chart:** Bar chart showing completion vs delay percentage per barangay (last 30 days)
-- **Files:** `src/views/Dashboard/DashboardView.vue`
+### 4.9 Admin Dashboard (`src/views/Dashboard/DashboardView.vue`)
+- Displays live weather status for Butuan City, today's collection summary cards (total, completed, delayed/skipped, open reports), and a 30-day bar chart comparing completed vs. delayed collections per barangay.
 
-### 4.10 Resident Home
-- **Purpose:** Resident's personal view of their collection schedule
-- **Features:** Next pickup countdown, weekly schedule table, route map with stops, latest announcements
-- **Files:** `src/views/Home/ResidentHomeView.vue`
-
-### 4.11 Integration Logs
-- **Purpose:** Admin audit trail showing every third-party API call
-- **Features:** Filter by service (OpenWeather, Nominatim, Semaphore), filter by status, view full JSON request/response
-- **Files:** `src/views/Integrations/IntegrationLogView.vue`
+### 4.10 Integration Logs (`src/views/Integrations/IntegrationLogView.vue`)
+- Displays stored API audit logs from the `integration_logs` table, filterable by service (`semaphore`, `nominatim`, `openweather`, `resend`) and status (`success`, `error`, `pending`), with a pop-up viewer for the full JSON request and response payloads.
 
 ---
 
-## 5. THIRD-PARTY INTEGRATIONS (How They Work)
+## 5. Third-Party Integrations (How Our Main APIs Work)
 
-### 5.1 OpenWeather API ✅ (Working)
+For our **IT 109 presentation**, our two primary live REST API integrations are **OpenWeather API** and **Nominatim Geocoding API** (supported by **OpenStreetMap + Leaflet** for map rendering and **Supabase** for backend services).
 
-**What it does:** Fetches the weather forecast for Butuan City and shows a banner on the Dashboard warning if rain is expected.
+### 5.1 OpenWeather API (Live Weather & Rain Warnings)
+- **File:** `src/services/weatherService.js` → called by `src/views/Dashboard/DashboardView.vue`
+- **What it does:** Checks Butuan City's upcoming 24-hour forecast whenever the Admin opens the Dashboard.
+- **Step-by-step flow:**
+  1. Dashboard loads and calls `checkWeather()`.
+  2. `weatherService.js` sends a `GET` request to:
+     `https://api.openweathermap.org/data/2.5/forecast?lat=8.9475&lon=125.5406&appid=KEY&units=metric&cnt=8`
+  3. OpenWeather returns 8 forecast slots (next 24 hours in 3-hour intervals).
+  4. The service checks each slot's `pop` (Probability of Precipitation) and weather condition. If `pop > 0.5` or weather includes `"rain"`, it sets `rain_expected = true` and prepares a warning message plus a draft announcement.
+  5. Dashboard shows either a **warning banner** (if rain is expected) or a **blue info banner** with the current temperature and weather description.
 
-**How it works (step by step):**
-1. Admin opens the Dashboard page
-2. `DashboardView.vue` calls `checkWeather()` from `weatherService.js`
-3. `weatherService.js` sends a GET request to:
-   ```
-   https://api.openweathermap.org/data/2.5/forecast?lat=8.9475&lon=125.5406&appid=YOUR_KEY&units=metric&cnt=8
-   ```
-4. OpenWeather returns 8 forecast entries (next 24 hours, 3-hour intervals)
-5. The service analyzes each entry for rain probability (`pop > 0.5`) or rain weather type
-6. Returns: `{ rain_expected: true/false, rain_probability: 70, current_temp: 28, banner_message: "⚠️ Rain expected..." }`
-7. Dashboard displays a blue info banner (sunny) or orange warning banner (rain)
+### 5.2 Nominatim Geocoding API (Address & Barangay Lookup)
+- **File:** `src/services/geocodingService.js` → called by `ResidentFormDialog.vue` and `PurokFormDialog.vue`
+- **What it does:** Converts a text address (like `"J.C. Aquino Avenue, Butuan City"`) or barangay name into latitude and longitude coordinates.
+- **Step-by-step flow:**
+  1. User enters a resident address (or barangay name) and clicks **"Geocode Address"** / **"Locate Barangay on Map"**.
+  2. `geocodingService.js` checks its in-memory cache first. If not cached, it waits to obey Nominatim's 1-request-per-second limit.
+  3. It sends a `GET` request to:
+     `https://nominatim.openstreetmap.org/search?q=...&format=json&limit=1&countrycodes=ph`
+     with a custom `User-Agent: BasuraTrack/1.0 (barangay-garbage-scheduler)` header.
+  4. Nominatim returns JSON with `lat`, `lon`, and `display_name`.
+  5. The form drops the marker on the Leaflet map at those coordinates and saves them to Supabase when submitted.
+- **No API key required** — free and open under Nominatim's fair-use policy.
 
-**Data Flow:**
+### 5.3 OpenStreetMap + Leaflet.js (Interactive Maps)
+- **What it does:** Renders the actual map tiles (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`) and lets users click, drag pins, and view routes/locations.
+- **Where it is used:**
+  - `PurokFormDialog.vue` — pick or locate a barangay center on the map
+  - `RouteMapView.vue` — plot and reorder route stops
+  - `ResidentFormDialog.vue` — geocode and drag resident home pins
+  - `ResidentListView.vue` — click any `Pinned` badge to preview that resident's location on a map
+  - `MissedPickupFormDialog.vue` & `ResidentHomeView.vue` — report pins and resident route view
+
+### 5.4 Supabase Platform (Database, Auth, Storage, Optional Edge Functions)
+- **Database (`supabaseClient.js`):** Connects Vue services to 10 PostgreSQL tables protected by Row Level Security.
+- **Auth (`src/stores/auth.js`):** Email/password login and session management with JWT tokens.
+- **Storage (`src/services/storageService.js`):** Uploads missed pickup photos to the `report-photos` bucket.
+- **Edge Functions (`supabase/functions/`):** Server-side Deno functions (`send-sms`, `send-reminders`, `check-weather`) included as optional server-side extensions (SMS requires a paid Semaphore API key).
+
+---
+
+## 6. Database Structure & Architecture
+
+### Clean 3-Layer Code Flow
 ```
-Dashboard → weatherService.js → OpenWeather API → JSON response → Parse rain data → Display banner
+Vue Component (UI)  →  Service File (src/services/*.js)  →  Supabase / External API
 ```
+UI components never query Supabase directly. All database and external API calls live inside `src/services/`, keeping the code easy to read, debug, and explain.
 
-**API Key:** Free tier at openweathermap.org (1,000 calls/day)
-
-**File:** `src/services/weatherService.js`
-
----
-
-### 5.2 OpenStreetMap + Leaflet ✅ (Working)
-
-**What it does:** Displays interactive maps showing collection routes, stops, and resident locations.
-
-**How it works:**
-1. Vue component creates a Leaflet map centered on Butuan City (8.9475, 125.5406)
-2. Leaflet loads map tile images from OpenStreetMap servers:
-   ```
-   https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
-   ```
-3. Route stops are displayed as markers, connected by colored polylines
-4. Users can click the map to add stops or pin locations
-
-**Used in these pages:**
-- Route Map Editor — click to add collection stops, drag to reorder
-- Resident Form — place pin for resident's home location
-- Missed Pickup Form — pin the location of the missed pickup
-- Resident Home — view the collection route on map
-
-**No API key needed** — OpenStreetMap is free and open source.
-
-**Files:** `RouteMapView.vue`, `ResidentFormDialog.vue`, `MissedPickupFormDialog.vue`, `ResidentHomeView.vue`
+### Database Tables (10 Total — `supabase/schema.sql`)
+1. `puroks` — The 8 Butuan City barangays and their center coordinates
+2. `profiles` — User accounts (`admin`, `collector`, `resident`), contact info, barangay, and coordinates
+3. `trucks` — Garbage truck plate numbers, capacity, and status
+4. `routes` — Collection routes linked to a barangay, truck, and collector
+5. `route_stops` — Ordered GPS waypoints along each route
+6. `schedules` — Weekly day, time window, and waste type for each route
+7. `collection_logs` — Daily completion status (`completed`, `delayed`, `skipped`)
+8. `missed_pickup_reports` — Resident complaints with location and photo URL
+9. `announcements` — Barangay or city-wide notices
+10. `integration_logs` — JSON audit trail of API requests and responses
 
 ---
 
-### 5.3 Nominatim Geocoding API ✅ (Working)
+## 7. How to Set Up and Run the App
 
-**What it does:** Converts a text address (like "J.C. Aquino Avenue, Butuan City") into GPS coordinates (latitude/longitude).
+### Local App Setup
+1. Install packages: `npm install`
+2. Ensure `.env` has your `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_OPENWEATHER_API_KEY`.
+3. Start the dev server: `npm run dev`
+4. Open `http://localhost:3000` (or build with `npm run build`).
 
-**How it works (step by step):**
-1. Admin edits a resident's profile and types an address
-2. Admin clicks the "Geocode Address" button
-3. `geocodingService.js` sends a GET request to:
-   ```
-   https://nominatim.openstreetmap.org/search?q=J.C.+Aquino+Avenue+Butuan+City&format=json&countrycodes=ph&limit=1
-   ```
-4. Nominatim returns: `[{ lat: "8.9512", lon: "125.5350", display_name: "..." }]`
-5. The service places a marker on the map at those coordinates
-6. Coordinates are saved to the resident's profile in the database
+### Database SQL Scripts (`supabase/` folder)
+- For a **brand-new database**, run in Supabase SQL Editor in order:
+  1. `supabase/schema.sql` (creates tables, triggers, storage bucket, and RLS policies)
+  2. `supabase/seed.sql` (inserts the 8 Butuan City barangays, 9 trucks, 8 routes, 32 stops, 32 everyday schedules, sample logs, and announcements)
+  3. `supabase/seed_default_residents.sql` (adds 16 editable default residents — 2 per barangay)
+- For updating an **already-populated database**, incremental scripts are also available:
+  - `supabase/update_butuan_routes.sql` — updates barangays and routes to real Butuan City names/stops
+  - `supabase/update_trucks_per_barangay.sql` — ensures 1 dedicated truck per barangay
+  - `supabase/update_everyday_schedules.sql` — balances schedules across Monday–Sunday
+  - `supabase/seed_default_residents.sql` — adds the 16 editable default residents
 
-**Rate limiting:** The service respects Nominatim's usage policy — max 1 request per second, results cached in memory, custom User-Agent header set.
-
-**No API key needed** — Nominatim is free with fair usage.
-
-**File:** `src/services/geocodingService.js`
-
----
-
-### 5.4 Supabase Auth (JWT Authentication) ✅ (Working)
-
-**What it does:** Handles user registration, login, and session management with JWT tokens.
-
-**How it works:**
-1. User enters email and password on the login page
-2. `auth.js` store calls `supabase.auth.signInWithPassword({ email, password })`
-3. Supabase validates credentials and returns a JWT token + user object
-4. The JWT token is automatically stored in localStorage by `supabase-js`
-5. Every subsequent API call includes this token in the `Authorization` header
-6. Supabase RLS policies check the token to enforce permissions
-
-**File:** `src/stores/auth.js`
-
----
-
-### 5.5 Supabase Storage (Photo Uploads) ✅ (Working)
-
-**What it does:** Stores photo evidence uploaded by residents when reporting missed pickups.
-
-**How it works:**
-1. Resident selects a photo file in the Missed Pickup form
-2. `storageService.js` uploads the file to the `report-photos` bucket in Supabase Storage
-3. Supabase returns the file path
-4. The service generates a public URL for the uploaded image
-5. The public URL is saved in the `photo_url` column of the `missed_pickup_reports` table
-
-**File:** `src/services/storageService.js`
-
----
-
-### 5.6 Semaphore SMS API (Ready, needs API key)
-
-**What it does:** Sends SMS notifications to residents on Philippine mobile networks.
-
-**How it works (when deployed):**
-1. Admin clicks "Send SMS" on an announcement
-2. Frontend calls the `send-sms` Supabase Edge Function
-3. Edge Function queries the database for residents in the target barangay
-4. For each resident with a phone number, it POSTs to:
-   ```
-   https://api.semaphore.co/api/v4/messages
-   Body: { apikey: "...", number: "09171234567", message: "...", sendername: "BasuraTrack" }
-   ```
-5. Semaphore delivers the SMS to the Philippine mobile number
-6. Every API call is logged to `integration_logs` table
-
-**Status:** Code is complete in `supabase/functions/send-sms/index.ts`. Requires a Semaphore API key and Edge Function deployment to work.
-
-**File:** `supabase/functions/send-sms/index.ts`
-
----
-
-## 6. DATABASE ARCHITECTURE
-
-### Tables (10 total)
-
-| Table | Purpose | Key Columns |
-|-------|---------|-------------|
-| `profiles` | User accounts linked to Supabase Auth | id, full_name, role, phone, purok_id, lat, lng |
-| `puroks` | Barangay zones | name, description, center_lat, center_lng |
-| `trucks` | Garbage trucks | plate_no, capacity, status |
-| `routes` | Collection routes | name, purok_id, truck_id, collector_id, color |
-| `route_stops` | GPS waypoints per route | route_id, lat, lng, stop_order, label |
-| `schedules` | Weekly schedule entries | route_id, day_of_week, start_time, end_time, waste_type |
-| `collection_logs` | Daily collection records | schedule_id, collection_date, status, notes, logged_by |
-| `missed_pickup_reports` | Resident complaints | resident_id, report_date, description, photo_url, status |
-| `announcements` | Broadcast messages | title, body, purok_id, priority, created_by |
-| `integration_logs` | API audit trail | service, action, request_payload, response_payload, status |
-
-### Security: Row Level Security (RLS)
-Every table has RLS policies that enforce permissions at the database level:
-- **Admin:** Can read/write all data
-- **Collector:** Can read schedules and routes, write collection logs
-- **Resident:** Can read their own data, create missed pickup reports
-
-**File:** `supabase/schema.sql` (all tables, policies, triggers, and indexes)
-
----
-
-## 7. APPLICATION ARCHITECTURE
-
-### Code Organization Pattern
-```
-User clicks button
-  → Vue Component (UI layer)
-    → Service function (API layer)
-      → Supabase client (database/auth/storage)
-        → PostgreSQL + RLS (security layer)
-```
-
-**Key principle:** Components NEVER call Supabase directly. All API calls go through the service layer (`src/services/*.js`). This keeps the code organized and testable.
-
-### File Structure
-```
-src/
-├── main.js              # App entry point
-├── App.vue              # Root component (snackbar, confirm dialog)
-├── plugins/vuetify.js   # Theme configuration
-├── router/index.js      # Routes + role-based guards
-├── stores/auth.js       # Pinia auth store (login/register/logout)
-├── services/            # ALL API calls live here
-│   ├── supabaseClient.js    # Supabase connection
-│   ├── purokService.js      # Barangay CRUD
-│   ├── truckService.js      # Truck CRUD
-│   ├── routeService.js      # Route + stops CRUD
-│   ├── scheduleService.js   # Schedule CRUD
-│   ├── residentService.js   # Resident profiles
-│   ├── collectionLogService.js  # Collection log CRUD
-│   ├── missedPickupService.js   # Missed pickup CRUD
-│   ├── announcementService.js   # Announcement CRUD
-│   ├── integrationLogService.js # Integration log queries
-│   ├── geocodingService.js      # Nominatim geocoding
-│   ├── storageService.js        # Photo upload
-│   └── weatherService.js       # OpenWeather forecast
-├── composables/         # Shared reactive logic
-│   ├── useSnackbar.js       # Global notification messages
-│   ├── useConfirmDialog.js  # "Are you sure?" dialogs
-│   └── useWasteTypeColors.js # Waste type icons and colors
-├── components/layout/   # Shell and navigation
-│   ├── AppShell.vue         # App bar + main content wrapper
-│   └── NavDrawer.vue        # Side menu with role-based items
-└── views/               # One folder per module
-    ├── Auth/ (Login, Register)
-    ├── Dashboard/ (Admin overview)
-    ├── Puroks/ (Barangay CRUD)
-    ├── Trucks/ (Truck CRUD)
-    ├── Routes/ (Route CRUD + Map)
-    ├── Schedules/ (Schedule CRUD + Calendar)
-    ├── Residents/ (Resident management)
-    ├── CollectionLogs/ (Log CRUD + Collector view)
-    ├── MissedPickups/ (Report CRUD)
-    ├── Announcements/ (Announcement CRUD)
-    ├── Integrations/ (API log viewer)
-    └── Home/ (Resident portal)
-```
-
----
-
-## 8. HOW TO RUN THE APPLICATION
-
-### Prerequisites
-- Node.js 18+
-- A Supabase project (free tier)
-
-### Steps
-1. Clone the repository: `git clone https://github.com/cresstevenbuque/IT109-Finals.git`
-2. Install dependencies: `npm install`
-3. Copy `.env.example` to `.env` and fill in Supabase credentials
-4. Run `supabase/schema.sql` in Supabase SQL Editor (creates tables)
-5. Run `supabase/seed.sql` in Supabase SQL Editor (inserts sample data)
-6. Create test users in Supabase Auth dashboard
-7. Start the app: `npm run dev`
-8. Open `http://localhost:3000`
-
-### Test Accounts
+### Test Login Accounts
 | Email | Password | Role |
-|-------|----------|------|
-| admin@basuratrack.test | Admin123! | admin |
-| collector1@basuratrack.test | Collector123! | collector |
-| resident1@basuratrack.test | Resident123! | resident |
+|---|---|---|
+| `admin@basuratrack.test` | `Admin123!` | Admin |
+| `collector1@basuratrack.test` | `Collector123!` | Collector |
+| `resident1@basuratrack.test` | `Resident123!` | Resident |
 
 ---
 
-## 9. TOOLS USED FOR TESTING APIs
-
-| Tool | How We Used It |
-|------|---------------|
-| **Browser DevTools (F12)** | Network tab to inspect API requests/responses in real time |
-| **Integration Logs page** | Built-in page at `/integrations` showing all API calls with full JSON payloads |
-| **Supabase Dashboard** | SQL Editor for database queries, Auth dashboard for user management |
-| **OpenWeather API docs** | https://openweathermap.org/forecast5 — reference for forecast endpoint parameters |
-| **Nominatim API docs** | https://nominatim.org/release-docs/develop/api/Search/ — reference for geocoding parameters |
-
----
-
-## 10. SUMMARY OF INTEGRATIONS
-
-| # | Integration | Type | Status | Data Flow |
-|---|------------|------|--------|-----------|
-| 1 | **OpenWeather API** | REST API (GET) | ✅ Working | Frontend → API → JSON → Dashboard banner |
-| 2 | **OpenStreetMap + Leaflet** | Tile Service | ✅ Working | Map component → Tile server → Rendered map |
-| 3 | **Nominatim Geocoding** | REST API (GET) | ✅ Working | Address text → API → Lat/Lng → Saved to DB |
-| 4 | **Supabase Auth** | JWT Auth | ✅ Working | Email/Password → JWT token → Session management |
-| 5 | **Supabase Storage** | File Upload | ✅ Working | Photo file → Storage bucket → Public URL → Saved to DB |
-| 6 | **Semaphore SMS** | REST API (POST) | 🔧 Ready | Edge Function → Semaphore API → SMS to phone (needs API key) |
-
-All integrations follow the same pattern:
-1. **Request:** Send data in a compatible format (JSON query params or POST body)
-2. **Response:** Receive structured JSON data
-3. **Transform:** Parse the response and extract relevant fields
-4. **Store/Display:** Save to database or display in the UI
-5. **Log:** Record the request and response in `integration_logs` for audit
-
----
-
-*Document prepared for IT 109: System Integration and Architecture — 1st Semester, 2026-2027*
+*Updated for IT 109: System Integration and Architecture — 1st Semester, 2026–2027*
 *GitHub: https://github.com/cresstevenbuque/IT109-Finals*
