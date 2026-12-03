@@ -94,7 +94,7 @@ import { ref, computed, onMounted, nextTick, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { fetchSchedules } from '@/services/scheduleService.js'
 import { fetchAnnouncements } from '@/services/announcementService.js'
-import { fetchRouteWithStops } from '@/services/routeService.js'
+import { fetchRouteWithStops, fetchRoadPath } from '@/services/routeService.js'
 import { useWasteTypeColors } from '@/composables/useWasteTypeColors.js'
 import L from 'leaflet'
 
@@ -157,7 +157,8 @@ async function initMap() {
       const route = await fetchRouteWithStops(weekSchedules.value[0].route_id)
       if (route?.route_stops?.length > 0) {
         const latlngs = route.route_stops.map(s => [s.lat, s.lng])
-        L.polyline(latlngs, { color: route.color || '#4CAF50', weight: 4 }).addTo(map)
+        const roadPath = await fetchRoadPath(route.route_stops)
+        L.polyline(roadPath, { color: route.color || '#4CAF50', weight: 4, opacity: 0.85 }).addTo(map)
         route.route_stops.forEach(s => {
           L.circleMarker([s.lat, s.lng], { radius: 6, color: route.color || '#4CAF50', fillOpacity: 0.8 })
             .addTo(map)

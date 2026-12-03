@@ -105,3 +105,40 @@ export async function reorderStops(stops) {
   )
   await Promise.all(updates)
 }
+
+const roadPathCache = new Map()
+
+/**
+ * Fetch road-following coordinates between ordered stops using OSRM (OpenStreetMap).
+ * Falls back to direct stop-to-stop coordinates if OSRM is unavailable.
+ * @param {Array<{lat: number, lng: number}>} stops
+ * @returns {Promise<Array<[number, number]>>} Array of [lat, lng] points
+ */
+export async function fetchRoadPath(stops) {
+  if (!stops || stops.length < 2) {
+    return (stops || []).map((s) => [s.lat, s.lng])
+  }
+
+  const fallback = stops.map((s) => [s.lat, s.lng])
+  const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';')
+
+  if (roadPathCache.has(coords)) {
+    return roadPathCache.get(coords)
+  }
+
+  try {
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`
+    )
+    if (!res.ok) return fallback
+    const data = await res.json()
+    const geoCoords = data?.routes?.[0]?.geometry?.coordinates
+    if (!Array.isArray(geoCoords) || geoCoords.length < 2) return fallback
+
+    const path = geoCoords.map(([lng, lat]) => [lat, lng])
+    roadPathCache.set(coords, path)
+    return path
+  } catch {
+    return fallback
+  }
+}

@@ -90,11 +90,11 @@ INSERT INTO route_stops (route_id, stop_order, label, lat, lng) VALUES
   ('c1000000-0000-0000-0000-000000000002', 3, 'Ampayon Public Market', 8.9602, 125.5995),
   ('c1000000-0000-0000-0000-000000000002', 4, 'Ampayon Highway Junction', 8.9620, 125.6050),
 
-  -- Doongan Collection Route
-  ('c1000000-0000-0000-0000-000000000003', 1, 'Doongan Barangay Hall', 8.9593, 125.5237),
-  ('c1000000-0000-0000-0000-000000000003', 2, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
+  -- Doongan Collection Route (ordered north-to-south along road)
+  ('c1000000-0000-0000-0000-000000000003', 1, 'Doongan Residential Zone', 8.9605, 125.5210),
+  ('c1000000-0000-0000-0000-000000000003', 2, 'Doongan Barangay Hall', 8.9593, 125.5237),
   ('c1000000-0000-0000-0000-000000000003', 3, 'Doongan Parish Church', 8.9555, 125.5275),
-  ('c1000000-0000-0000-0000-000000000003', 4, 'Doongan Residential Zone', 8.9605, 125.5210),
+  ('c1000000-0000-0000-0000-000000000003', 4, 'Butuan City Hall (J. Rosales Ave)', 8.9537, 125.5278),
 
   -- Tandang Sora Collection Route
   ('c1000000-0000-0000-0000-000000000004', 1, 'Tandang Sora Barangay Hall', 8.9480, 125.5430),
@@ -128,90 +128,100 @@ INSERT INTO route_stops (route_id, stop_order, label, lat, lng) VALUES
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- SCHEDULES (everyday 7-day balanced collection, 4-5 routes per day)
+-- SCHEDULES (uniform 1 waste type per day, 4 routes per day)
 -- day_of_week: 0=Sunday, 1=Monday ... 6=Saturday
 -- ============================================================
 INSERT INTO schedules (id, route_id, day_of_week, start_time, end_time, waste_type, active) VALUES
-  -- Biodegradable (Mon: Group A, Tue: Group B)
+  -- Monday (1): Biodegradable ONLY (Group A)
   ('d1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 1, '06:00', '09:00', 'biodegradable', true),
   ('d1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 1, '06:00', '09:00', 'biodegradable', true),
   ('d1000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000003', 1, '07:00', '10:00', 'biodegradable', true),
   ('d1000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000004', 1, '07:00', '10:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000017', 'c1000000-0000-0000-0000-000000000005', 2, '06:00', '09:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000006', 2, '06:00', '09:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000019', 'c1000000-0000-0000-0000-000000000007', 2, '07:00', '10:00', 'biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000020', 'c1000000-0000-0000-0000-000000000008', 2, '07:00', '10:00', 'biodegradable', true),
 
-  -- Non-biodegradable (Tue: Libertad, Wed: Ampayon/Doongan/Tandang Sora, Thu: Group B)
-  ('d1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 2, '08:00', '11:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000006', 'c1000000-0000-0000-0000-000000000002', 3, '06:00', '09:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 3, '06:00', '09:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000004', 3, '07:00', '10:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000021', 'c1000000-0000-0000-0000-000000000005', 4, '06:00', '09:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000022', 'c1000000-0000-0000-0000-000000000006', 4, '06:00', '09:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000023', 'c1000000-0000-0000-0000-000000000007', 4, '07:00', '10:00', 'non_biodegradable', true),
-  ('d1000000-0000-0000-0000-000000000024', 'c1000000-0000-0000-0000-000000000008', 4, '07:00', '10:00', 'non_biodegradable', true),
+  -- Tuesday (2): Non-Biodegradable ONLY (Group A)
+  ('d1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 2, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000006', 'c1000000-0000-0000-0000-000000000002', 2, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000007', 'c1000000-0000-0000-0000-000000000003', 2, '07:00', '10:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000008', 'c1000000-0000-0000-0000-000000000004', 2, '07:00', '10:00', 'non_biodegradable', true),
 
-  -- Recyclable (Mon: Villa Kananga, Wed: San Vicente/Baan, Thu: Libertad, Fri: Ampayon/Doongan/Tandang Sora/Ambago)
-  ('d1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000001', 4, '08:00', '11:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000010', 'c1000000-0000-0000-0000-000000000002', 5, '06:00', '09:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000003', 5, '06:00', '09:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000004', 5, '07:00', '10:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000025', 'c1000000-0000-0000-0000-000000000005', 1, '08:00', '11:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000026', 'c1000000-0000-0000-0000-000000000006', 3, '08:00', '11:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000027', 'c1000000-0000-0000-0000-000000000007', 3, '08:00', '11:00', 'recyclable', true),
-  ('d1000000-0000-0000-0000-000000000028', 'c1000000-0000-0000-0000-000000000008', 5, '07:00', '10:00', 'recyclable', true),
+  -- Wednesday (3): Recyclable ONLY (Group A)
+  ('d1000000-0000-0000-0000-000000000009', 'c1000000-0000-0000-0000-000000000001', 3, '06:00', '09:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000010', 'c1000000-0000-0000-0000-000000000002', 3, '06:00', '09:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000011', 'c1000000-0000-0000-0000-000000000003', 3, '07:00', '10:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000012', 'c1000000-0000-0000-0000-000000000004', 3, '07:00', '10:00', 'recyclable', true),
 
-  -- Residual (Sat: Group A, Sun: Group B)
-  ('d1000000-0000-0000-0000-000000000013', 'c1000000-0000-0000-0000-000000000001', 6, '06:00', '09:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000014', 'c1000000-0000-0000-0000-000000000002', 6, '06:00', '09:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 6, '07:00', '10:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000004', 6, '07:00', '10:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000029', 'c1000000-0000-0000-0000-000000000005', 0, '06:00', '09:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000030', 'c1000000-0000-0000-0000-000000000006', 0, '06:00', '09:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000031', 'c1000000-0000-0000-0000-000000000007', 0, '07:00', '10:00', 'residual', true),
-  ('d1000000-0000-0000-0000-000000000032', 'c1000000-0000-0000-0000-000000000008', 0, '07:00', '10:00', 'residual', true)
+  -- Thursday (4): Residual ONLY (Group A)
+  ('d1000000-0000-0000-0000-000000000013', 'c1000000-0000-0000-0000-000000000001', 4, '06:00', '09:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000014', 'c1000000-0000-0000-0000-000000000002', 4, '06:00', '09:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000003', 4, '07:00', '10:00', 'residual', true),
+  ('d1000000-0000-0000-0000-000000000016', 'c1000000-0000-0000-0000-000000000004', 4, '07:00', '10:00', 'residual', true),
+
+  -- Friday (5): Biodegradable ONLY (Group B)
+  ('d1000000-0000-0000-0000-000000000017', 'c1000000-0000-0000-0000-000000000005', 5, '06:00', '09:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000006', 5, '06:00', '09:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000019', 'c1000000-0000-0000-0000-000000000007', 5, '07:00', '10:00', 'biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000020', 'c1000000-0000-0000-0000-000000000008', 5, '07:00', '10:00', 'biodegradable', true),
+
+  -- Saturday (6): Non-Biodegradable ONLY (Group B)
+  ('d1000000-0000-0000-0000-000000000021', 'c1000000-0000-0000-0000-000000000005', 6, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000022', 'c1000000-0000-0000-0000-000000000006', 6, '06:00', '09:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000023', 'c1000000-0000-0000-0000-000000000007', 6, '07:00', '10:00', 'non_biodegradable', true),
+  ('d1000000-0000-0000-0000-000000000024', 'c1000000-0000-0000-0000-000000000008', 6, '07:00', '10:00', 'non_biodegradable', true),
+
+  -- Sunday (0): Recyclable ONLY (Group B)
+  ('d1000000-0000-0000-0000-000000000025', 'c1000000-0000-0000-0000-000000000005', 0, '06:00', '09:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000026', 'c1000000-0000-0000-0000-000000000006', 0, '06:00', '09:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000027', 'c1000000-0000-0000-0000-000000000007', 0, '07:00', '10:00', 'recyclable', true),
+  ('d1000000-0000-0000-0000-000000000028', 'c1000000-0000-0000-0000-000000000008', 0, '07:00', '10:00', 'recyclable', true)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- SAMPLE COLLECTION LOGS (last 2 weeks of data)
+-- SAMPLE COLLECTION LOGS (recent 7 days across all 8 barangay routes)
 -- ============================================================
 INSERT INTO collection_logs (schedule_id, collection_date, status, notes) VALUES
-  -- Last week Monday biodegradable
-  ('d1000000-0000-0000-0000-000000000001', CURRENT_DATE - INTERVAL '7 days', 'completed', 'Collected 4 cubic meters'),
-  ('d1000000-0000-0000-0000-000000000002', CURRENT_DATE - INTERVAL '7 days', 'completed', 'Smooth collection'),
-  ('d1000000-0000-0000-0000-000000000003', CURRENT_DATE - INTERVAL '7 days', 'delayed', 'Truck had flat tire, 30 min delay'),
-  ('d1000000-0000-0000-0000-000000000004', CURRENT_DATE - INTERVAL '7 days', 'completed', NULL),
+  -- Libertad, Ampayon, Doongan, Tandang Sora, Villa Kananga
+  ('d1000000-0000-0000-0000-000000000001', CURRENT_DATE - INTERVAL '6 days', 'completed', 'Collected 4 cubic meters'),
+  ('d1000000-0000-0000-0000-000000000002', CURRENT_DATE - INTERVAL '6 days', 'completed', 'Smooth collection'),
+  ('d1000000-0000-0000-0000-000000000003', CURRENT_DATE - INTERVAL '6 days', 'delayed', 'Minor traffic delay along J. Rosales Ave'),
+  ('d1000000-0000-0000-0000-000000000004', CURRENT_DATE - INTERVAL '6 days', 'completed', 'Completed on schedule'),
+  ('d1000000-0000-0000-0000-000000000025', CURRENT_DATE - INTERVAL '6 days', 'completed', 'Recyclables sorted'),
 
-  -- Last week Wednesday non-biodegradable
+  -- Villa Kananga, San Vicente, Baan KM 3, Ambago, Libertad
+  ('d1000000-0000-0000-0000-000000000017', CURRENT_DATE - INTERVAL '5 days', 'completed', 'Completed on schedule'),
+  ('d1000000-0000-0000-0000-000000000018', CURRENT_DATE - INTERVAL '5 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000019', CURRENT_DATE - INTERVAL '5 days', 'delayed', 'Heavy morning traffic on highway'),
+  ('d1000000-0000-0000-0000-000000000020', CURRENT_DATE - INTERVAL '5 days', 'completed', NULL),
   ('d1000000-0000-0000-0000-000000000005', CURRENT_DATE - INTERVAL '5 days', 'completed', NULL),
-  ('d1000000-0000-0000-0000-000000000006', CURRENT_DATE - INTERVAL '5 days', 'completed', 'Heavy load today'),
-  ('d1000000-0000-0000-0000-000000000007', CURRENT_DATE - INTERVAL '5 days', 'skipped', 'Heavy rain, streets flooded'),
-  ('d1000000-0000-0000-0000-000000000008', CURRENT_DATE - INTERVAL '5 days', 'completed', NULL),
 
-  -- Last week Friday recyclable
-  ('d1000000-0000-0000-0000-000000000009', CURRENT_DATE - INTERVAL '3 days', 'completed', 'Lots of recyclables today'),
-  ('d1000000-0000-0000-0000-000000000010', CURRENT_DATE - INTERVAL '3 days', 'completed', NULL),
-  ('d1000000-0000-0000-0000-000000000011', CURRENT_DATE - INTERVAL '3 days', 'completed', NULL),
-  ('d1000000-0000-0000-0000-000000000012', CURRENT_DATE - INTERVAL '3 days', 'delayed', 'Started 1 hour late')
+  -- Recent mid-week collections across all 8 barangays
+  ('d1000000-0000-0000-0000-000000000006', CURRENT_DATE - INTERVAL '3 days', 'completed', 'Heavy load today'),
+  ('d1000000-0000-0000-0000-000000000007', CURRENT_DATE - INTERVAL '3 days', 'skipped', 'Heavy rain, side street flooded'),
+  ('d1000000-0000-0000-0000-000000000008', CURRENT_DATE - INTERVAL '3 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000026', CURRENT_DATE - INTERVAL '3 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000027', CURRENT_DATE - INTERVAL '3 days', 'completed', 'Lots of recyclables today'),
+  ('d1000000-0000-0000-0000-000000000021', CURRENT_DATE - INTERVAL '2 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000022', CURRENT_DATE - INTERVAL '2 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000023', CURRENT_DATE - INTERVAL '2 days', 'completed', NULL),
+  ('d1000000-0000-0000-0000-000000000024', CURRENT_DATE - INTERVAL '2 days', 'delayed', 'Started 30 minutes late'),
+  ('d1000000-0000-0000-0000-000000000009', CURRENT_DATE - INTERVAL '2 days', 'completed', NULL)
 ON CONFLICT (schedule_id, collection_date) DO NOTHING;
 
 -- ============================================================
 -- SAMPLE ANNOUNCEMENTS
 -- ============================================================
 INSERT INTO announcements (title, body, purok_id, sms_sent) VALUES
-  ('Holiday Schedule Change',
-   'Due to the upcoming holiday, garbage collection for all Butuan City barangays will move to the next day. Please prepare your waste accordingly.',
-   NULL, false),
-  ('Barangay Libertad Special Collection',
-   'There will be a special bulky waste collection in Barangay Libertad this Saturday from 7 AM to 11 AM. Please place large items at the designated collection points.',
-   'a1000000-0000-0000-0000-000000000001', false),
-  ('Waste Segregation Reminder',
-   'Please remember to properly segregate your waste: GREEN bags for biodegradable, YELLOW for non-biodegradable, BLUE for recyclable, and RED for residual waste. Thank you for your cooperation!',
+  ('Uniform Weekly Waste Collection Schedule',
+   'Please follow Butuan City''s uniform daily waste schedule: MONDAY & FRIDAY — Biodegradable (Green), TUESDAY & SATURDAY — Non-Biodegradable (Orange), WEDNESDAY & SUNDAY — Recyclable (Blue), THURSDAY — Residual Waste (Red). Please set bins out before 6:00 AM.',
    NULL, true),
-  ('New Recycling Drop-off Point',
-   'A new recycling drop-off point has been set up near Butuan City Hall in Barangay Doongan. You can bring recyclable materials any day from 8 AM to 5 PM.',
-   'a1000000-0000-0000-0000-000000000003', false)
+  ('Weather Advisory: Light Rain Forecast',
+   'Due to forecasted rainfall across Butuan City, collection trucks may experience minor delays on low-lying streets. Please tie garbage bags securely and keep bins covered.',
+   NULL, false),
+  ('Barangay Libertad Special Bulky Waste Pickup',
+   'There will be a special bulky waste collection in Barangay Libertad near Balangay Shrine and Libertad Public Market this Saturday from 7:00 AM to 11:00 AM.',
+   'a1000000-0000-0000-0000-000000000001', false),
+  ('Doongan & City Hall Segregation Reminder',
+   'Residents and offices along J. Rosales Avenue in Barangay Doongan are reminded to place properly segregated waste at designated route stops before 6:00 AM.',
+   'a1000000-0000-0000-0000-000000000003', true)
 ON CONFLICT DO NOTHING;
 
 -- ============================================================

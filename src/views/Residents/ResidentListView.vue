@@ -5,7 +5,10 @@
         <h1 class="text-h4 font-weight-bold">Residents</h1>
         <p class="text-medium-emphasis mt-1">Manage resident profiles and barangay assignments</p>
       </div>
-      <v-btn variant="tonal" color="primary" prepend-icon="mdi-download" @click="exportCSV">Export CSV</v-btn>
+      <div class="d-flex ga-2">
+        <v-btn variant="tonal" color="primary" prepend-icon="mdi-download" @click="exportCSV">Export CSV</v-btn>
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add Resident</v-btn>
+      </div>
     </div>
 
     <v-card class="mb-4 pa-4">
@@ -147,6 +150,7 @@ async function loadResidents() {
   finally { loading.value = false }
 }
 
+function openCreate() { selectedResident.value = null; dialogOpen.value = true }
 function openEdit(r) { selectedResident.value = { ...r }; dialogOpen.value = true }
 function onSaved() { dialogOpen.value = false; loadResidents() }
 

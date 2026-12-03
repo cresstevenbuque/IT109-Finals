@@ -46,6 +46,19 @@
           {{ item.collector?.full_name || '—' }}
         </template>
 
+        <template #item.today_status="{ item }">
+          <v-chip
+            :color="routeStatusColor(item.id)"
+            size="x-small"
+            variant="tonal"
+            style="cursor: pointer;"
+            title="Click Edit to update status"
+            @click="openEdit(item)"
+          >
+            {{ routeStatusLabel(item.id) }}
+          </v-chip>
+        </template>
+
         <template #item.actions="{ item }">
           <v-btn icon size="small" variant="text" color="info" :to="`/routes/${item.id}/map`" title="Edit on Map">
             <v-icon size="small">mdi-map</v-icon>
@@ -76,6 +89,8 @@
 import { ref, onMounted } from 'vue'
 import { fetchRoutes, deleteRoute } from '@/services/routeService.js'
 import { fetchPuroks } from '@/services/purokService.js'
+import { fetchSchedules } from '@/services/scheduleService.js'
+import { fetchTodayCollectionLogs } from '@/services/collectionLogService.js'
 import { useSnackbar } from '@/composables/useSnackbar.js'
 import { useConfirmDialog } from '@/composables/useConfirmDialog.js'
 import RouteFormDialog from '@/views/Routes/RouteFormDialog.vue'
@@ -93,6 +108,7 @@ const perPage = ref(10)
 const dialogOpen = ref(false)
 const selectedRoute = ref(null)
 const purokOptions = ref([])
+const routeTodayStatus = ref({})
 
 const headers = [
   { title: '', key: 'color', sortable: false, width: '40px' },
@@ -100,8 +116,39 @@ const headers = [
   { title: 'Barangay', key: 'purok', sortable: false },
   { title: 'Truck', key: 'truck', sortable: false },
   { title: 'Collector', key: 'collector', sortable: false },
+  { title: "Today's Status", key: 'today_status', sortable: false },
   { title: 'Actions', key: 'actions', sortable: false, align: 'end', width: '160px' },
 ]
+
+function routeStatusColor(routeId) {
+  const st = routeTodayStatus.value[routeId]
+  return { completed: 'success', delayed: 'warning', skipped: 'error', pending: 'info' }[st] || 'grey'
+}
+
+function routeStatusLabel(routeId) {
+  const st = routeTodayStatus.value[routeId]
+  return { completed: 'Done', delayed: 'Delayed', skipped: 'Skipped', pending: 'Pending' }[st] || 'Off today'
+}
+
+async function loadTodayRouteStatuses() {
+  try {
+    const todayDow = new Date().getDay()
+    const [{ data: allSchedules }, todayLogs] = await Promise.all([
+      fetchSchedules({ perPage: 100 }),
+      fetchTodayCollectionLogs(),
+    ])
+    const logBySchedule = Object.fromEntries(todayLogs.map((l) => [l.schedule_id, l.status]))
+    const mapStatus = {}
+    allSchedules.forEach((s) => {
+      if (logBySchedule[s.id]) {
+        mapStatus[s.route_id] = logBySchedule[s.id]
+      } else if (s.active && s.day_of_week === todayDow && !mapStatus[s.route_id]) {
+        mapStatus[s.route_id] = 'pending'
+      }
+    })
+    routeTodayStatus.value = mapStatus
+  } catch (_) {}
+}
 
 let searchTimeout
 function debouncedFetch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => { page.value = 1; loadRoutes() }, 400) }
@@ -109,7 +156,10 @@ function debouncedFetch() { clearTimeout(searchTimeout); searchTimeout = setTime
 async function loadRoutes() {
   loading.value = true
   try {
-    const result = await fetchRoutes({ search: search.value, purokId: purokFilter.value || '', page: page.value, perPage: perPage.value })
+    const [result] = await Promise.all([
+      fetchRoutes({ search: search.value, purokId: purokFilter.value || '', page: page.value, perPage: perPage.value }),
+      loadTodayRouteStatuses(),
+    ])
     routes.value = result.data
     totalCount.value = result.count
   } catch (err) { showSnackbar(err.message, 'error') }

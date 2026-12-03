@@ -5,6 +5,18 @@
 import { supabase } from '@/services/supabaseClient.js'
 
 /**
+ * Return today's local date in YYYY-MM-DD format (avoids UTC day shift).
+ * @returns {string}
+ */
+export function getLocalTodayDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
  * Fetch collection logs with schedule/route info.
  * @param {Object} [options]
  * @param {string} [options.status]
@@ -32,9 +44,31 @@ export async function fetchCollectionLogs({ status = '', dateFrom = '', dateTo =
   return { data: data || [], count: count || 0 }
 }
 
+/** Fetch today's collection logs keyed/usable by schedule_id. */
+export async function fetchTodayCollectionLogs() {
+  const today = getLocalTodayDate()
+  const { data, error } = await supabase
+    .from('collection_logs')
+    .select('id, schedule_id, status, notes')
+    .eq('collection_date', today)
+  if (error) throw error
+  return data || []
+}
+
 /** @param {Object} log */
 export async function createCollectionLog(log) {
   const { data, error } = await supabase.from('collection_logs').insert(log).select().single()
+  if (error) throw error
+  return data
+}
+
+/** Create or update a collection log for (schedule_id, collection_date). */
+export async function upsertCollectionLog(log) {
+  const { data, error } = await supabase
+    .from('collection_logs')
+    .upsert(log, { onConflict: 'schedule_id,collection_date' })
+    .select()
+    .single()
   if (error) throw error
   return data
 }
@@ -52,19 +86,19 @@ export async function deleteCollectionLog(id) {
   if (error) throw error
 }
 
-/** Fetch dashboard stats. */
+/** Fetch dashboard stats for today. */
 export async function fetchDashboardStats() {
-  const today = new Date().toISOString().split('T')[0]
+  const today = getLocalTodayDate()
   const { data, error } = await supabase
     .from('collection_logs')
     .select('status')
     .eq('collection_date', today)
   if (error) throw error
-  
+
   const total = data?.length || 0
-  const completed = data?.filter(l => l.status === 'completed').length || 0
-  const delayed = data?.filter(l => l.status === 'delayed').length || 0
-  const skipped = data?.filter(l => l.status === 'skipped').length || 0
-  
+  const completed = data?.filter((l) => l.status === 'completed').length || 0
+  const delayed = data?.filter((l) => l.status === 'delayed').length || 0
+  const skipped = data?.filter((l) => l.status === 'skipped').length || 0
+
   return { total, completed, delayed, skipped }
 }

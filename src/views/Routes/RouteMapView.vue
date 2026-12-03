@@ -85,7 +85,7 @@
  */
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute as useVueRoute } from 'vue-router'
-import { fetchRouteWithStops, createRouteStop, updateRouteStop, deleteRouteStop, reorderStops } from '@/services/routeService.js'
+import { fetchRouteWithStops, createRouteStop, updateRouteStop, deleteRouteStop, reorderStops, fetchRoadPath } from '@/services/routeService.js'
 import { useSnackbar } from '@/composables/useSnackbar.js'
 import L from 'leaflet'
 
@@ -99,6 +99,7 @@ const saving = ref(false)
 let map = null
 let polyline = null
 let markers = []
+let renderSequence = 0
 
 /** Fix Leaflet default icon path issue */
 delete L.Icon.Default.prototype._getIconUrl
@@ -122,11 +123,17 @@ function initMap() {
   })
 }
 
-function renderMarkers() {
-  // Clear existing
+async function renderMarkers() {
+  if (!map) return
+  const seq = ++renderSequence
+
+  // Clear existing markers and polyline
   markers.forEach((m) => map.removeLayer(m))
   markers = []
-  if (polyline) map.removeLayer(polyline)
+  if (polyline) {
+    map.removeLayer(polyline)
+    polyline = null
+  }
 
   const color = route.value?.color || '#4CAF50'
   const latlngs = []
@@ -150,12 +157,15 @@ function renderMarkers() {
     latlngs.push([stop.lat, stop.lng])
   })
 
-  if (latlngs.length > 1) {
-    polyline = L.polyline(latlngs, { color, weight: 4, opacity: 0.8 }).addTo(map)
-  }
-
   if (latlngs.length > 0) {
     map.fitBounds(L.latLngBounds(latlngs).pad(0.2))
+  }
+
+  if (stops.value.length > 1) {
+    const roadPath = await fetchRoadPath(stops.value)
+    if (seq !== renderSequence || !map) return
+    if (polyline) map.removeLayer(polyline)
+    polyline = L.polyline(roadPath, { color, weight: 5, opacity: 0.85 }).addTo(map)
   }
 }
 
@@ -224,9 +234,12 @@ onMounted(async () => {
   renderMarkers()
 })
 
-watch(stops, () => {
-  if (map) renderMarkers()
-}, { deep: true })
+watch(
+  () => stops.value.map((s) => `${s.id}:${s.stop_order}:${s.lat}:${s.lng}`).join('|'),
+  () => {
+    if (map) renderMarkers()
+  }
+)
 
 onUnmounted(() => {
   if (map) { map.remove(); map = null }

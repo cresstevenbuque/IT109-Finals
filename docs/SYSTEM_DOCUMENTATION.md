@@ -70,16 +70,16 @@
 
 ### 4.3 Routes & Stops (`src/views/Routes/`)
 - **What it manages:** One dedicated collection route per barangay (`Libertad Collection Route`, `Ampayon Collection Route`, `Doongan Collection Route`, `Tandang Sora Collection Route`, `Villa Kananga Collection Route`, `San Vicente Collection Route`, `Baan KM 3 Collection Route`, and `Ambago Collection Route`).
-- **Map Editor (`RouteMapView.vue`):** Admins can click on the map to add collection stops along real Butuan City landmarks, drag to reorder them, and see the color-coded route polyline.
+- **Today's Truck / Collection Status:** In the **Routes & Stops** table and **Edit Route** modal (`RouteFormDialog.vue`), admins can see each route's live status for today (`Done`, `Delayed`, `Skipped`, `Pending`, or `Off today`) and update whether the assigned truck finished collecting.
+- **Road-Following Map Editor (`RouteMapView.vue`):** Admins can click on the map to add collection stops along real Butuan City landmarks, drag to reorder them, and see the color-coded route polyline follow actual roads via the OSRM routing service.
 
 ### 4.4 Schedules (`src/views/Schedules/`)
 - **What it manages:** Weekly collection schedules per route and waste type, shown in both a **7-day Calendar View** and a **Table View**.
-- **Everyday Balanced Collection:** Collections are spread evenly from **Monday to Sunday** (4–5 routes per day, 32 schedules total) so no day is empty and no single day has an overwhelmingly long list.
-- **4 Waste Types:**
-  - **Biodegradable** (Green)
-  - **Non-Biodegradable** (Orange)
-  - **Recyclable** (Blue)
-  - **Residual** (Red)
+- **Uniform Daily Collection (4 Routes per Day):** Each day of the week is uniform (1 waste type per day, 28 schedules total) so no day is empty or overloaded:
+  - **Monday & Friday:** Biodegradable (Green)
+  - **Tuesday & Saturday:** Non-Biodegradable (Orange)
+  - **Wednesday & Sunday:** Recyclable (Blue)
+  - **Thursday:** Residual (Red)
 
 ### 4.5 Residents (`src/views/Residents/`)
 - **What it manages:** Resident profiles (`full_name`, `phone`, `address`, assigned barangay, and GPS coordinates).

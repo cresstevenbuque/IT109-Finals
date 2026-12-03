@@ -106,7 +106,13 @@
                 {{ s.start_time?.slice(0,5) }} – {{ s.end_time?.slice(0,5) }} • {{ s.route?.purok?.name || '' }}
               </v-list-item-subtitle>
               <template #append>
-                <v-chip :color="getWasteType(s.waste_type).color" size="x-small" variant="flat">{{ getWasteType(s.waste_type).label }}</v-chip>
+                <div class="d-flex align-center ga-2">
+                  <v-chip :color="scheduleStatusColor(todayLogBySchedule[s.id]?.status)" size="x-small" variant="tonal">
+                    <v-icon start size="x-small">{{ scheduleStatusIcon(todayLogBySchedule[s.id]?.status) }}</v-icon>
+                    {{ scheduleStatusLabel(todayLogBySchedule[s.id]?.status) }}
+                  </v-chip>
+                  <v-chip :color="getWasteType(s.waste_type).color" size="x-small" variant="flat">{{ getWasteType(s.waste_type).label }}</v-chip>
+                </div>
               </template>
             </v-list-item>
           </v-list>
@@ -124,10 +130,9 @@ import { ref, reactive, onMounted } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js'
 import { fetchTodaySchedules } from '@/services/scheduleService.js'
-import { fetchDashboardStats } from '@/services/collectionLogService.js'
+import { fetchDashboardStats, fetchTodayCollectionLogs, fetchCollectionLogs } from '@/services/collectionLogService.js'
 import { fetchMissedPickups } from '@/services/missedPickupService.js'
 import { fetchPuroks } from '@/services/purokService.js'
-import { fetchCollectionLogs } from '@/services/collectionLogService.js'
 import { useWasteTypeColors } from '@/composables/useWasteTypeColors.js'
 import { checkWeather } from '@/services/weatherService.js'
 
@@ -136,7 +141,24 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 const { getWasteType } = useWasteTypeColors()
 
 const todaySchedules = ref([])
+const todayLogBySchedule = ref({})
 const stats = reactive({ total: 0, completed: 0, delayed: 0, skipped: 0 })
+
+function scheduleStatusColor(status) {
+  return { completed: 'success', delayed: 'warning', skipped: 'error' }[status] || 'grey'
+}
+
+function scheduleStatusIcon(status) {
+  return {
+    completed: 'mdi-check-circle',
+    delayed: 'mdi-clock-alert',
+    skipped: 'mdi-close-circle',
+  }[status] || 'mdi-clock-outline'
+}
+
+function scheduleStatusLabel(status) {
+  return { completed: 'Done', delayed: 'Delayed', skipped: 'Skipped' }[status] || 'Pending'
+}
 const openReports = ref(0)
 const chartReady = ref(false)
 const chartData = ref({ labels: [], datasets: [] })
@@ -151,8 +173,13 @@ const chartOptions = {
 
 onMounted(async () => {
   try {
-    // Today's schedules
-    todaySchedules.value = await fetchTodaySchedules()
+    // Today's schedules and live log status
+    const [schedulesData, todayLogs] = await Promise.all([
+      fetchTodaySchedules(),
+      fetchTodayCollectionLogs(),
+    ])
+    todaySchedules.value = schedulesData
+    todayLogBySchedule.value = Object.fromEntries(todayLogs.map((l) => [l.schedule_id, l]))
 
     // Weather check
     try {

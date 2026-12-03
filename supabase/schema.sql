@@ -7,6 +7,7 @@
 
 -- Enable required extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- ============================================================
 -- 1. PUROKS (barangay subdivisions / zones)
@@ -205,6 +206,74 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- ============================================================
+-- FUNCTION: Allow admins to create a resident account + profile
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.admin_create_resident(
+  p_full_name TEXT,
+  p_email TEXT DEFAULT NULL,
+  p_phone TEXT DEFAULT NULL,
+  p_address TEXT DEFAULT NULL,
+  p_purok_id UUID DEFAULT NULL,
+  p_lat DOUBLE PRECISION DEFAULT NULL,
+  p_lng DOUBLE PRECISION DEFAULT NULL
+)
+RETURNS public.profiles AS $$
+DECLARE
+  v_user_id UUID := uuid_generate_v4();
+  v_email TEXT;
+  v_profile public.profiles;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Only admins can add residents';
+  END IF;
+
+  v_email := COALESCE(
+    NULLIF(TRIM(p_email), ''),
+    'resident_' || REPLACE(v_user_id::text, '-', '') || '@basuratrack.test'
+  );
+
+  IF EXISTS (SELECT 1 FROM auth.users WHERE email = LOWER(v_email)) THEN
+    RAISE EXCEPTION 'A user with email % already exists', v_email;
+  END IF;
+
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+    created_at, updated_at, confirmation_token, email_change,
+    email_change_token_new, recovery_token
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000000',
+    v_user_id,
+    'authenticated',
+    'authenticated',
+    LOWER(v_email),
+    extensions.crypt('Resident123!', extensions.gen_salt('bf')),
+    NOW(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    jsonb_build_object('full_name', TRIM(p_full_name), 'role', 'resident'),
+    NOW(),
+    NOW(),
+    '', '', '', ''
+  );
+
+  UPDATE public.profiles
+  SET full_name = TRIM(p_full_name),
+      role = 'resident',
+      phone = NULLIF(TRIM(COALESCE(p_phone, '')), ''),
+      address = NULLIF(TRIM(COALESCE(p_address, '')), ''),
+      purok_id = p_purok_id,
+      lat = p_lat,
+      lng = p_lng
+  WHERE id = v_user_id
+  RETURNING * INTO v_profile;
+
+  RETURN v_profile;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth, extensions;
+
+GRANT EXECUTE ON FUNCTION public.admin_create_resident(TEXT, TEXT, TEXT, TEXT, UUID, DOUBLE PRECISION, DOUBLE PRECISION) TO authenticated;
 
 -- ============================================================
 -- FUNCTION: Auto-update updated_at on row change

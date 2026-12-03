@@ -77,7 +77,7 @@
  */
 import { ref, reactive, onMounted } from 'vue'
 import { fetchTodaySchedules } from '@/services/scheduleService.js'
-import { createCollectionLog, updateCollectionLog } from '@/services/collectionLogService.js'
+import { fetchTodayCollectionLogs, upsertCollectionLog, getLocalTodayDate } from '@/services/collectionLogService.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { useSnackbar } from '@/composables/useSnackbar.js'
 import { useWasteTypeColors } from '@/composables/useWasteTypeColors.js'
@@ -100,8 +100,8 @@ async function logCollection(schedule, status) {
   const key = `${schedule.id}-${status}`
   submitting.value = key
   try {
-    const today = new Date().toISOString().split('T')[0]
-    await createCollectionLog({
+    const today = getLocalTodayDate()
+    await upsertCollectionLog({
       schedule_id: schedule.id,
       collection_date: today,
       status,
@@ -111,12 +111,7 @@ async function logCollection(schedule, status) {
     loggedStatus[schedule.id] = status
     showSnackbar(`Collection marked as ${status}`)
   } catch (err) {
-    if (err.message?.includes('duplicate') || err.message?.includes('unique')) {
-      showSnackbar('Already logged for today — updating...', 'info')
-      // Try to update; for simplicity just notify
-    } else {
-      showSnackbar(err.message, 'error')
-    }
+    showSnackbar(err.message, 'error')
   } finally {
     submitting.value = ''
   }
@@ -125,7 +120,15 @@ async function logCollection(schedule, status) {
 onMounted(async () => {
   loading.value = true
   try {
-    schedules.value = await fetchTodaySchedules()
+    const [todaySchedules, todayLogs] = await Promise.all([
+      fetchTodaySchedules(),
+      fetchTodayCollectionLogs(),
+    ])
+    schedules.value = todaySchedules
+    todayLogs.forEach((log) => {
+      loggedStatus[log.schedule_id] = log.status
+      if (log.notes) notes[log.schedule_id] = log.notes
+    })
   } catch (err) {
     showSnackbar(err.message, 'error')
   } finally {
